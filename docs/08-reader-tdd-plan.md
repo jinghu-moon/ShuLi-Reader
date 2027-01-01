@@ -277,7 +277,7 @@ python tools/check_reader.py --v3
 
 覆盖 `ChapterTitleMatcher`、`TocRuleStore`、`BookTocRuleSheet`、`ReaderChapterList`、`ReaderChapterTitleSheets`。新增 `NovelSegmentationTest`、`TocPreviewDeviceTest`。
 
-- [ ] **C01 容忍编号空白**　J · `chapterNumberSpacesStayOnOneLine` · 前置 I04、A02
+- [x] **C01 容忍编号空白**　J · `chapterNumberSpacesStayOnOneLine` · 前置 I04、A02
   - **红**　半角、全角、不换行空格与全角数字导致漏章，宽泛空白正则又把两行吞成一个标题。
   - **绿**　在仅供匹配的视图规范数字和分隔符，结果映回原行。统一长度口径和候选范围。
   - **重构与复验**　参数化第 6949 至 6951 章。换卷重置、序言、尾声、番外、正文引用和跨行反例分别断言。

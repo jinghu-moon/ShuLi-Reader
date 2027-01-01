@@ -66,39 +66,52 @@ internal object ChapterTitles {
         c == '.' || c == '．' || c == '-' || c == '—' || c == '(' || c == '（' || c == '·'
 
     fun matches(buf: CharArray, s: Int, e: Int): Boolean {
-        val len = e - s
-        if (len > 40) return false
-        val c0 = buf[s]
+        // C01: compact only for this one-line heuristic check. Horizontal whitespace is not
+        // part of a heading pattern; full-width digits match as ASCII; raw text is untouched.
+        val compact = CharArray((e - s).coerceAtLeast(0))
+        var n = 0
+        for (i in s until e) {
+            val c = buf[i]
+            if (ChapterMatchView.isHorizontalSpace(c)) continue
+            compact[n++] = ChapterMatchView.normalizeChar(c)
+        }
+        val len = n
+        if (len == 0 || len > 40) return false
+        val c0 = compact[0]
         if (c0 == '第') {
-            var j = s + 1
-            while (j < e && j - s <= 12 && isNumeral(buf[j])) j++
-            if (j == s + 1 || j >= e || UNITS.indexOf(buf[j]) < 0) return false
-            return j + 1 == e || !endsPeriod(buf, s, e)
+            var j = 1
+            var digits = 0
+            while (j < len && digits < 12 && isNumeral(compact[j])) {
+                j += 1
+                digits += 1
+            }
+            if (digits == 0 || j >= len || UNITS.indexOf(compact[j]) < 0) return false
+            return j + 1 == len || !endsPeriod(compact, 0, len)
         }
         if (FIRST_CHARS.indexOf(c0) >= 0) {
-            if (len > 30 || endsPeriod(buf, s, e)) return false
+            if (len > 30 || endsPeriod(compact, 0, len)) return false
             for (w in SPECIAL) {
-                if (!startsWith(buf, s, e, w)) continue
-                val after = s + w.length
-                if (after == e) return true
-                val next = buf[after]
+                if (!startsWith(compact, 0, len, w)) continue
+                val after = w.length
+                if (after == len) return true
+                val next = compact[after]
                 if (w.length == 1) {
-                    if (next == ' ' || next == '\u3000' || next == '：' || next == ':') return true else continue
+                    if (next == '：' || next == ':') return true else continue
                 }
                 if (isSeparator(next) || isNumeral(next) || next == '篇') return true
             }
             return false
         }
         if (c0 == 'C' || c0 == 'c') {
-            if (len >= 9 && regionEqualsIgnoreCase(buf, s, "chapter") && buf[s + 7] == ' ') {
-                val d = buf[s + 8]
+            if (len >= 8 && regionEqualsIgnoreCase(compact, 0, "chapter")) {
+                val d = compact[7]
                 return (d in '0'..'9') || d == 'I' || d == 'V' || d == 'X' || d == 'L'
             }
             return false
         }
         if (c0 == 'P' || c0 == 'p' || c0 == 'E' || c0 == 'e') {
-            return len == 8 && regionEqualsIgnoreCase(buf, s, "prologue") ||
-                len == 8 && regionEqualsIgnoreCase(buf, s, "epilogue")
+            return len == 8 && regionEqualsIgnoreCase(compact, 0, "prologue") ||
+                len == 8 && regionEqualsIgnoreCase(compact, 0, "epilogue")
         }
         return false
     }

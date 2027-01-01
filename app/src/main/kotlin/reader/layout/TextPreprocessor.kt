@@ -284,6 +284,7 @@ class TextPreprocessor(private val options: Options = Options()) {
         private var para = CharArray(4096)
         private var paraLen = 0
         private var tmp = CharArray(4096)
+        private var matchBuf = CharArray(64)
         private var titleTmp = CharArray(256)
         private var prevFull = false
         private var prevTerminal = false
@@ -306,7 +307,7 @@ class TextPreprocessor(private val options: Options = Options()) {
                 return
             }
 
-            val title = options.detectChapters && detectTitle(buf, start, s, e)
+            val title = options.detectChapters && detectTitle(buf, s, e)
             if (paraLen > 0) {
                 val merge = options.mergeHardWraps && profile.fullAt > 0 && prevFull && !title && !prevTitle &&
                     !(profile.useIndent && indentedAt(buf, start, s)) &&
@@ -330,21 +331,24 @@ class TextPreprocessor(private val options: Options = Options()) {
             prevTitle = title
         }
 
-        private fun detectTitle(buf: CharArray, lineStart: Int, s: Int, e: Int): Boolean {
+        private fun detectTitle(buf: CharArray, s: Int, e: Int): Boolean {
+            val titleLength = e - s
+            if (titleLength <= 0 || titleLength > options.maxTitleLength) return false
             nextFrom = 0
-            nextTo = e - s
+            nextTo = titleLength
             options.isChapterTitle?.let { return it(buf, s, e) }
             val m = matcher
             if (m != null) {
-                if (e - lineStart > options.maxTitleLength) return false
-                seq.set(buf, lineStart, e - lineStart)
+                if (matchBuf.size < titleLength) matchBuf = CharArray(maxOf(titleLength, matchBuf.size * 2))
+                ChapterMatchView.normalizeCandidate(buf, s, e, matchBuf)
+                seq.set(matchBuf, 0, titleLength)
                 m.reset(seq)
                 if (!m.find()) return false
-                val from = maxOf(lineStart + m.start() - 1, s)
-                val to = minOf(lineStart + m.end() - 1, e)
+                val from = maxOf(0, m.start() - 1)
+                val to = minOf(titleLength, maxOf(0, m.end() - 1))
                 if (to > from) {
-                    nextFrom = from - s
-                    nextTo = to - s
+                    nextFrom = from
+                    nextTo = to
                 }
                 return true
             }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import reader.layout.ChapterFile
+import reader.layout.ChapterMatchView
 import reader.layout.TocRule
 import reader.layout.TocRules
 import java.util.regex.Pattern
@@ -162,7 +163,7 @@ class TocRuleStore(context: Context) {
                 id = -1,
                 enable = true,
                 name = "第X章/节/回/卷（通用）",
-                rule = """^[　\s]*(?:第[零一二三四五六七八九十百千万〇0-9]{1,8}[章节回卷集部篇][^\n]{0,40}|(?:序章|楔子|引子|前言|后记|尾声|番外|终章)[^\n]{0,30})$""",
+                rule = """^[ \t\u3000\u00A0]*(?:第[ \t\u3000\u00A0]*[零一二三四五六七八九十百千万〇0-9](?:[ \t\u3000\u00A0]*[零一二三四五六七八九十百千万〇0-9]){0,11}[ \t\u3000\u00A0]*[章节回卷集部篇][^\n]{0,40}|(?:序[ \t\u3000\u00A0]*章|序[ \t\u3000\u00A0]*言|楔[ \t\u3000\u00A0]*子|引[ \t\u3000\u00A0]*子|前[ \t\u3000\u00A0]*言|后[ \t\u3000\u00A0]*记|尾[ \t\u3000\u00A0]*声|番[ \t\u3000\u00A0]*外|终[ \t\u3000\u00A0]*章)[^\n]{0,30})$""",
                 example = "第1章 开始 / 第一百二十章 余音",
                 serialNumber = 1,
             ),
@@ -170,7 +171,7 @@ class TocRuleStore(context: Context) {
                 id = -2,
                 enable = true,
                 name = "数字序号标题（1. / 001、）",
-                rule = """^[　\s]*[0-9]{1,5}[\.、\s][^\n]{1,36}$""",
+                rule = """^[ \t\u3000\u00A0]*[0-9]{1,5}[.、 ][^\n]{1,36}$""",
                 example = "001 序幕 / 12. 归途",
                 serialNumber = 2,
             ),
@@ -178,7 +179,7 @@ class TocRuleStore(context: Context) {
                 id = -3,
                 enable = true,
                 name = "英文 Chapter / Part",
-                rule = """^[　\s]*(?:Chapter|CHAPTER|Part|PART|Volume|VOLUME)\s+[0-9IVXLCDM]+[^\n]{0,40}$""",
+                rule = """^[ \t\u3000\u00A0]*(?:Chapter|CHAPTER|Part|PART|Volume|VOLUME)[ \t\u3000\u00A0]+[0-9IVXLCDM]+[^\n]{0,40}$""",
                 example = "Chapter 1 Prologue",
                 serialNumber = 3,
             ),
@@ -186,7 +187,7 @@ class TocRuleStore(context: Context) {
                 id = -4,
                 enable = true,
                 name = "括号卷章（【第一章】/ [01]）",
-                rule = """^[　\s]*[【\[](?:第?[零一二三四五六七八九十百千万〇0-9]{1,6}[章节回卷集部篇]?|序章|番外|尾声)[^】\]\n]{0,30}[】\]][^\n]{0,24}$""",
+                rule = """^[ \t\u3000\u00A0]*[【\[](?:第?[ \t\u3000\u00A0]*[零一二三四五六七八九十百千万〇0-9](?:[ \t\u3000\u00A0]*[零一二三四五六七八九十百千万〇0-9]){0,11}[ \t\u3000\u00A0]*[章节回卷集部篇]?|序[ \t\u3000\u00A0]*章|番[ \t\u3000\u00A0]*外|尾[ \t\u3000\u00A0]*声)[^】\]\n]{0,30}[】\]][^\n]{0,24}$""",
                 example = "【第一章】初遇",
                 serialNumber = 4,
             ),
@@ -194,7 +195,7 @@ class TocRuleStore(context: Context) {
                 id = -5,
                 enable = true,
                 name = "纯「正文」或卷名分隔",
-                rule = """^[　\s]*(?:正文|卷[零一二三四五六七八九十百千万〇0-9]+)[　\s]+[^\n]{1,36}$""",
+                rule = """^[ \t\u3000\u00A0]*(?:正文|卷[零一二三四五六七八九十百千万〇0-9]+)[ \t\u3000\u00A0]+[^\n]{1,36}$""",
                 example = "正文 第一节 初入江湖",
                 serialNumber = 5,
             ),
@@ -260,24 +261,20 @@ class TocRuleStore(context: Context) {
                     val lineLen = end - pos
                     scannedChars += lineLen + 1
                     scannedLines++
-                    val checkLen = if (requireSingleLine) maxTitleLength else 64
-                    if (lineLen in 1..checkLen) {
-                        var s = pos
-                        while (s < end && chars[s].isWhitespace()) s++
-                        var te = end
-                        while (te > s && chars[te - 1].isWhitespace()) te--
-                        val trimmedLen = te - s
-                        if (trimmedLen in 1..maxTitleLength) {
-                            // 复用前导 '\n' 哨兵视图，保证 Legado 后行断言与 TextPreprocessor 100% 一致且零逐行 String 分配
-                            sentinel.set(chars, s, trimmedLen)
-                            matcher.reset(sentinel)
-                            if (matcher.find()) {
-                                matches++
-                                if (samples.size < maxSampleTitles) {
-                                    val title = String(chars, s, trimmedLen)
-                                    samples.add(title)
-                                    hits.add(TocPreviewHit(scannedLines, title))
-                                }
+                    // C01: same trimmed candidate range/length and 1:1 matching view as
+                    // TextPreprocessor. The sample title is always sliced from the raw line.
+                    val candidate = ChapterMatchView.candidate(chars, pos, end, maxTitleLength)
+                    if (candidate != null) {
+                        val view = CharArray(candidate.length)
+                        ChapterMatchView.normalizeCandidate(chars, candidate.start, candidate.endExclusive, view)
+                        sentinel.set(view, 0, candidate.length)
+                        matcher.reset(sentinel)
+                        if (matcher.find()) {
+                            matches++
+                            if (samples.size < maxSampleTitles) {
+                                val title = String(chars, candidate.start, candidate.length)
+                                samples.add(title)
+                                hits.add(TocPreviewHit(scannedLines, title))
                             }
                         }
                     }

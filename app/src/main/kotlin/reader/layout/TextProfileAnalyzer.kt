@@ -65,40 +65,42 @@ internal fun chooseTocRule(
         return TocChoice(r, p, emptyList(), false)
     }
 
+    // C01: evaluate every rule on the same 1:1 matching view as title detection.
+    val normalized = ChapterMatchView.normalizeText(text)
     // 动态扩容替代无条件 240 KB 预分配（小文件/早期命中省内存）
     var cap = 1024
     var lineStarts = IntArray(cap)
     var lineEnds = IntArray(cap)
     var lineCount = 0
-    val n = text.length
+    val n = normalized.length
     var pos = 0
     while (pos < n && lineCount < MAX_ANALYZE_LINES) {
         var e = pos
-        while (e < n && text[e] != '\n' && text[e] != '\r') e++
+        while (e < n && normalized[e] != '\n' && normalized[e] != '\r') e++
         if (e >= n && truncated) break
         var te = e
-        while (te > pos && trimmable(text[te - 1])) te--
+        while (te > pos && trimmable(normalized[te - 1])) te--
         var s = pos
-        while (s < te && trimmable(text[s])) s++
+        while (s < te && trimmable(normalized[s])) s++
         if (s < te) {
             if (lineCount == cap) {
                 cap = minOf(cap * 2, MAX_ANALYZE_LINES)
                 lineStarts = lineStarts.copyOf(cap)
                 lineEnds = lineEnds.copyOf(cap)
             }
-            lineStarts[lineCount] = pos
+            lineStarts[lineCount] = s
             lineEnds[lineCount] = te
             lineCount++
         }
         pos = e
-        if (pos < n) pos += if (text[pos] == '\r' && pos + 1 < n && text[pos + 1] == '\n') 2 else 1
+        if (pos < n) pos += if (normalized[pos] == '\r' && pos + 1 < n && normalized[pos + 1] == '\n') 2 else 1
     }
 
     val total = lineCount
     val candidates = ArrayList<TextPreprocessor.TocCandidate>()
     var best: TextPreprocessor.TocCandidate? = null
     var bestPattern: Pattern? = null
-    val slice = StringSentinelSlice(text)
+    val slice = StringSentinelSlice(normalized)
     for (r in rules.filter { it.enable && it.rule.isNotEmpty() }.sortedBy { it.serialNumber }) {
         val p = compileTocRule(r) ?: continue
         val m = p.matcher(slice)
