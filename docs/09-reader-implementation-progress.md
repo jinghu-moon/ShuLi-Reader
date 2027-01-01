@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 1（阅读导航与进度）
 - **当前任务**：N07 同句换版式
 - **最后完成**：N06 阅读量与完成语义（J 8 项；真机 1 项通过）
-- **最后代码提交**：`426de4b418e562679ec5ed08a2e8c57df6a56c13`（N05），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：N06 改动与 02/08/09 更新待提交；阶段 0、N01、A06、N02、N03、N04、N05 已提交推送
+- **最后代码提交**：`abf4739f1312294fbd91776fd0dddcb04e8a010e`（N06），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0、N01、A06、N02、N03、N04、N05、N06 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -60,6 +60,13 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/426de4b418e562679ec5ed08a2e8c57df6a56c13>
 - 证据：JVM `ReaderProgressSessionTest` 8 项；全量门禁 223 项、8 skip、0 fail（`build/acceptance/20270101T113219Z-normal`）；真机 `lastVisibleWinsAfterRestart` 通过（`build/acceptance/20270101T113151Z-device-ReaderProgressPersistenceDeviceTest`）；N04 设备回归通过（`build/acceptance/20270101T113300Z-device-ReaderJumpPreviewDeviceTest`）
 
+## N06 提交记录
+
+- 提交：`abf4739f1312294fbd91776fd0dddcb04e8a010e`
+- 说明：`feat(reader): 完成 N06 可见范围计量与显式完成语义`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/abf4739f1312294fbd91776fd0dddcb04e8a010e>
+- 证据：JVM `ReadingSessionLedgerTest` 8 项；全量门禁 231 项、8 skip、0 fail（`build/acceptance/20270101T114243Z-normal`）；真机 `jumpsDoNotInflateReading` 通过（`build/acceptance/20270101T114203Z-device-ReaderReadingAccountingDeviceTest`）；N05 设备回归通过（`build/acceptance/20270101T114317Z-device-ReaderProgressPersistenceDeviceTest`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -107,7 +114,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- N06：`ReadingSessionLedger.kt`、`ReadingSessionLedgerTest.kt`、`Library.kt`、`BookRepositoryStore.kt`、`BookRepository.kt`、`ReadingStatsStore.kt`、`BookMetadataSheet.kt`、`ShelfGridCells.kt`、`ShelfListRows.kt`、`ShelfPage.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`、`ReaderScreen.kt`、`BookStore.kt`、`ReadingStatsTest.kt`、`ReaderReadingAccountingDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。N06 已提交推送；N07 尚未开始，下一轮先写 `relayoutKeepsOriginalFocus` 红灯测试。
 
 ## 已完成实现
 
