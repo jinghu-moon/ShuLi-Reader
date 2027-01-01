@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：S04 租约和并发
-- **最后完成**：S03 元数据事务（真机 SQLite 3 项通过）
+- **当前任务**：S05 版本和位置分离
+- **最后完成**：S04 租约和并发（JVM 4 项 + 真机 1 项通过）
 - **最后代码提交**：`5a32f4a8937bdce988bc97202d7a9f65a6f075bc`（S03），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S03 已提交推送
+- **工作区**：S04 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -95,6 +95,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/5a32f4a8937bdce988bc97202d7a9f65a6f075bc>
 - 证据：真机 `ContentMetadataDeviceTest` 3 项通过（`build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`）；CAS 负对照失败后恢复复验通过；JVM 250 项、8 skip、0 fail（`build/acceptance/20270101T121857Z-normal`）
 
+## S04 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(storage): 完成 S04 快照租约与并发门`
+- 证据：JVM `SnapshotLeaseManagerTest` 4 项；真机 `ContentLeaseDeviceTest.leasedReadersSurviveEviction` 1 项（`build/acceptance/20270101T122204Z-device-ContentLeaseDeviceTest`）；全量门禁 254 项、8 skip、0 fail（`build/acceptance/20270101T122228Z-normal`）；负对照允许 LRU 淘汰被租用条目后 2 项 JVM 失败，恢复后通过
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -117,18 +123,20 @@
 | S01 范围读契约 | 已完成（J） | `TextSnapshot`/`TextRangeSource`/`BoundedTextSnapshot`/`TextSnapshotCursor`/`TextSnapshotTruncatedException`；开放尾 0、封存尾 -1、短读实量、溢出安全与截断异常；JVM `TextSnapshotContractTest` 7 项通过；JVM 全量 244 项、8 skip、0 fail（`build/acceptance/20270101T120230Z-normal`） |
 | S02 连续正文与校验 | 已完成（J+P 计数证据） | `TextContentFile`：40 字节头 + 分块 SHA-256 表 + UTF-16LE 正文 + 84 字节尾（整文/源摘要与封存长度）；热开不扫正文、窗口读取校验触及块、`verifyAll` 全量校验；JVM `TextContentFileTest` 6 项通过（含 `rangeReadRejectsCorruptedMiddle`）；JVM 全量 250 项、8 skip、0 fail（`build/acceptance/20270101T120525Z-normal`） |
 | S03 元数据事务 | 已完成（D） | `ContentMetadataStore`：schema v2 全部核心表与索引、私有路径/文件已提交上界/片段与章节连续性校验、`publishRoot` 事务 CAS、`readRoot` 一致快照、v1→v2 迁移；真机 `ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`；负对照移除两级 CAS 后 `revisionRootPublishesOnce` 失败，恢复复验通过；JVM 250 项、8 skip、0 fail（`build/acceptance/20270101T121857Z-normal`） |
-| S04–Z04 | 未开始 | 阶段 2 继续；S04 先写 `leasedReadersSurviveEviction` JVM+设备测试 |
+| S04 租约和并发 | 已完成（J+D） | `SnapshotLeaseManager`：引用计数租约、LRU 只淘汰空闲、删除拒绝被租用句柄、释放/管理器关闭幂等、opener 异常无残留；`PerBookSerialGate` 同书串行、跨书并行；JVM `SnapshotLeaseManagerTest` 4 项通过；真机 `ContentLeaseDeviceTest.leasedReadersSurviveEviction` 通过（`build/acceptance/20270101T122204Z-device-ContentLeaseDeviceTest`）；JVM 全量 254 项、8 skip、0 fail（`build/acceptance/20270101T122228Z-normal`） |
+| S05–Z04 | 未开始 | 阶段 2 继续；S05 先写 `structuralChangeLeavesSourceUntouched` JVM+设备测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**250 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T121857Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**254 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T122228Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
+- S04 新增真机证据：`ContentLeaseDeviceTest.leasedReadersSurviveEviction` 通过，归档 `build/acceptance/20270101T122204Z-device-ContentLeaseDeviceTest`
 
-> 当前 250 项已包含 N01–N07 的 49 项与 S01/S02 的 13 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 254 项已包含 N01–N07 的 49 项、S01/S02 的 13 项与 S04 的 4 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -147,7 +155,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。S03 已提交推送；S04 尚未开始，下一轮先写 `leasedReadersSurviveEviction` JVM+设备测试。
+- S04：`app/src/main/kotlin/reader/layout/SnapshotLeaseManager.kt`、`app/src/test/kotlin/reader/layout/SnapshotLeaseManagerTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ContentLeaseDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -167,6 +175,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - S01 范围读：`TextSnapshot` 契约与 `BoundedTextSnapshot`/`TextSnapshotCursor`，为 S02 连续正文文件提供统一读取边界
 - S02 连续正文：`.slb3` 固定头/校验表/UTF-16LE 正文/尾摘要格式，热开只读头尾、窗口校验触及块、`verifyAll` 全量校验；源字节与正文摘要分离
 - S03 元数据：隔离的平台 SQLite `ContentMetadataStore`（v2 全核心表/索引、外键与 CHECK、短事务 CAS 根发布、一致性 `readRoot`、v1→v2 迁移）
+- S04 租约：`SnapshotLeaseManager` 引用计数租约、LRU 只淘汰空闲、删除拒绝被租用快照、幂等释放；`PerBookSerialGate` 按书串行写、跨书并行
 
 ## 尚未完成的重构
 
@@ -186,7 +195,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 为 S04「租约和并发」写 `leasedReadersSurviveEviction` JVM+设备测试，覆盖窗口替换根/LRU/删除/压实、每书串行写、取消只释放一次与旧读者见一致旧值
+1. 为 S05「版本和位置分离」写 `structuralChangeLeavesSourceUntouched` JVM+设备测试：重分章/改名/换行不改正文摘要与文件长度，旧位置与书签仍指向原句，目标存 `revisionId` + UTF-16 offset + affinity，进度/书签只改关联
 
 ## 重要架构决策
 

@@ -224,7 +224,7 @@ python tools/check_reader.py --v3
   - **绿**　按 03 §2.1 建 books、content_files、content_revisions、content_pieces、结构、章、修订、位置、书签与统计表。先支持单片段根。
   - **重构与复验**　平台 SQLite 短事务统一取根和目录片段。测试重开、约束、索引前驱、版本升级、私有路径和超上界引用，不做元数据双写。
 
-- [ ] **S04 租约和并发**　J+D · `leasedReadersSurviveEviction` · 前置 S03、A07
+- [x] **S04 租约和并发**　J+D · `leasedReadersSurviveEviction` · 前置 S03、A07
   - **红**　读窗口中途替换根、触发 LRU、删除或压实，旧请求仍未释放句柄。
   - **绿**　固定每个快照的可读上界。按引用计数关闭空闲句柄，每书串行写，不同书可独立准备文件。
   - **重构与复验**　覆盖取消和异常退出只释放一次。用屏障证明旧读者见一致旧值，新读者见一致新值，数据库无跨帧长事务。
