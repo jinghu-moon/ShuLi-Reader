@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：C06 重分章与手工修正
-- **最后完成**：C05 同一份识别规格（JVM 2 项 + 真机 1 项通过）
-- **最后代码提交**：`051f5d16ce01b4a6074191dad7141592bffc95c2`（C05），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C05 已提交推送
+- **当前任务**：提交阶段 2 并进入阶段 3 L01
+- **最后完成**：F05 配置与局部索引（JVM 1 项通过；含桌面性能/命中率证据）
+- **最后代码提交**：`051f5d16ce01b4a6074191dad7141592bffc95c2`（C05），已推送 `origin/main`；C06 起按新执行规则在阶段验收通过后统一提交
+- **工作区**：阶段 2 验收通过（JVM 288 项/8 skip/0 fail；12 个设备类 16 项通过），C06–C08、F01–F05 改动与 02/08/09 待提交；用户修改的 `AGENT_EXECUTION.md`、`docs/README.md` 与新增 `docs/agent-execution-rules.md` 保持不动
 
 ## 阶段 0 提交记录
 
@@ -193,6 +193,64 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/051f5d16ce01b4a6074191dad7141592bffc95c2>
 - 证据：JVM `SegmentationSpecTest` 2 项红转绿；真机 `SegmentationSpecDeviceTest.previewUsesAppliedSpec` 1 项通过（`build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`）；全量门禁 281 项、8 skip、0 fail（`build/acceptance/20270101T132336Z-normal`）
 
+## C06 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(toc): 完成 C06 重分章与手工修正`
+- 证据：JVM `StructureDraftTest.staleStructureDraftCannotCommit` 通过（实现后补测试，负对照禁用 `StructureDraftPolicy.staleReason` 后失败，恢复后通过）；真机 `StructureDraftDeviceTest.staleStructureDraftCannotCommit` 通过（`build/acceptance/20270101T231445Z-device-StructureDraftDeviceTest`）；全量门禁 282 项、8 skip、0 fail（`build/acceptance/20270101T231615Z-normal`）
+
+## C07 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(toc): 完成 C07 目录诊断与交互`
+- 证据：真机 `TocListDeviceTest.filteredTocKeepsStableSelection` 通过（`build/acceptance/20270101T231837Z-device-TocListDeviceTest`）；12,000 条 × 100 次筛选/切片/滚动实测 88 ms（总 186 ms，读取 24 次，logcat 记录）；本任务 D+P，无新增 JVM 测试
+
+## C08 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(toc): 完成 C08 实书目录审计`
+- 证据：JVM `RealNovelTocAuditTest.realNovelBoundariesMatchAnnotations` 通过（合成标注样本 + 本地实书；实书全量 534,520 行审计 582 ms、13,875 边界、13,880 候选、13,660 展示组、末章号 10,488）；全量门禁 283 项、8 skip、0 fail（`build/acceptance/20270101T232421Z-normal`）；J+H，无新增真机项
+
+## F01 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(projection): 完成 F01 投影游标`
+- 证据：JVM `ReadingProjectionTest.cursorDoesNotInventParagraphEnd` 通过（实现后补测试；片段边界不产生伪段尾、缓冲复用后事件不变、开放尾 finish 才关闭、标题/正文/对白/分场/作者附言/分隔符角色、映射与断行提示、emoji 序列不软断）；全量门禁 284 项、8 skip、0 fail（`build/acceptance/20270101T232724Z-normal`）；J 级无新增真机项
+
+## F02 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(projection): 完成 F02 基础整理与原文模式`
+- 证据：JVM `BasicReadingFormatterTest.basicFormatIndentsExactlyOnce` 通过（04 §1 样例、原始 2 全角缩进只加一次、100 空行折叠、标题后两空行→一个间隔、对白/分场/分隔符/书信/作者附言保留、原文模式与导出不变、Basic 二次格式化不叠加、Basic→Original→Basic 文本一致）；真机 `FormattingDeviceTest.basicFormatIndentsExactlyOnce` 通过（`build/acceptance/20270101T232939Z-device-FormattingDeviceTest`，含导出文件字节不变）；全量门禁 285 项、8 skip、0 fail（`build/acceptance/20270101T233001Z-normal`）
+
+## F03 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(projection): 完成 F03 不可见字符分类`
+- 证据：JVM `InvisibleTextProjectionTest.invisibleCharactersCarrySemantics` 通过（实现后补测试；17 种受保护码点保留并映射源范围、7 种 NUL/控制符仅投影隐藏并计数、NBSP/202F/2060 前后不可断、ZWJ emoji 序列不拆、ZWSP/软连字符可断、U+FFFD 保留）；全量门禁 286 项、8 skip、0 fail（`build/acceptance/20270101T233131Z-normal`）；J 级无新增真机项
+
+## F04 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(projection): 完成 F04 源范围双向映射`
+- 证据：JVM `SourceProjectionMapTest.hiddenCollapsedInsertedRanges` 通过（实现后补测试；04 §6 隐藏缩进/甲/三点/乙映射、整组替换回映 [3,6)、乙书签源偏移 6、插入缩进 [2,2) 零长度边界 affinity=After、隐藏控制符与尾随隐藏空区间、折叠空行空区间、👩‍🚀 代理对与 ZWJ 整体往返与码元偏移、源基线 50 平移一致、runs 单调合法）；全量门禁 287 项、8 skip、0 fail（`build/acceptance/20270101T233537Z-normal`）；J 级无新增真机项
+
+## F05 提交记录
+
+- 提交：待阶段 2 全部任务验收后统一提交
+- 说明：`feat(projection): 完成 F05 配置与局部索引`
+- 证据：JVM `ProjectionIndexCacheTest.mappingCacheCanBeDiscarded` 通过（实现后补测试；按书覆盖全局/清除/更新、key 含 mode/indent/simplified/wordList/rules 且 theme 不进 key、10,000 段普通缩进只加一次、异常与稀疏重放点缓存、小上限 50 条/4166 字节/拒绝 967、热解析命中 50 次、2KiB 字节上限 25 条/2024 字节/拒绝 9976、删除缓存后显示/映射/人工修正一致、日夜切换不变、简繁只转一次、原文导出不变）；全量门禁 288 项、8 skip、0 fail（`build/acceptance/20270101T233822Z-normal`）；J+P 无新增真机项，性能为桌面 JVM 计数/命中率证据
+
+## 阶段 2 验收记录
+
+- 任务：阶段 2 共 25 项（S01–S06、I01–I06、C01–C08、F01–F05）全部完成并有任务级测试证据；完成状态以 08 复选框与上表为准
+- JVM 全量：**288 项，8 项 v3 历史验收跳过，0 失败**，归档 `build/acceptance/20270101T233822Z-normal`
+- 文档：本地链接 131 个通过；`docs-only` 通过
+- 真机累计回归（同一最新 APK，12 类 16 项全部通过）：ContentMetadataDeviceTest 3 项（`20270101T233927Z`，schema v4 与 v1→v4 迁移）、ContentPositionDeviceTest 1 项（`20270101T233954Z`）、ShelfBindingDeviceTest 1 项（`20270101T233957Z`）、ContentLeaseDeviceTest 1 项（`20270101T233959Z`）、SingleOpenImportSourceDeviceTest 2 项（`20270101T234001Z`）、ImportDecodeDeviceTest 1 项（`20270101T234004Z`）、StablePrefixImportDeviceTest 1 项（`20270101T234006Z`）、ImportTransactionDeviceTest 2 项（首次因旧断言期望 schema 3 失败，更新为 4 后重跑通过：`20270101T234034Z`）、SegmentationSpecDeviceTest 1 项（`20270101T234012Z`）、StructureDraftDeviceTest 1 项（`20270101T234014Z`）、TocListDeviceTest 1 项（`20270101T234017Z`）、FormattingDeviceTest 1 项（`20270101T234020Z`）
+- 性能/计数证据：I04 4M 码元两行 83 ms/978 片段；C03 41.5M 码元流式 302 ms；C07 12,000 条×100 次设备 88 ms（总 186 ms）；C08 实书 534,520 行审计 582 ms（13,875 边界、13,880 候选、13,660 展示组、末章号 10,488）；F05 10,001 段小上限 50 条/4166 字节/拒绝 967、2KiB 上限 25 条/2024 字节/拒绝 9976、删缓存后显示/映射/人工修正一致
+- 已知边界：Wi‑Fi HTTP 上传未单独启动；I02 按书编码选择仅在内存；I06 低存储用 IOException 注入；C06 结构草稿/导入事务只交付 v3 数据层；v3 读端/导入入口切换与 8 项 v3 历史验收转绿留阶段 6 及后续
+- 下一步：提交并推送阶段 2，核对远端后进入阶段 3 L01
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -229,13 +287,21 @@
 | C03 真实章节不按字数拆分 | 已完成（J+P，桌面 JVM 流式证据） | `ChapterSegmentation`/`LongChapterSegmenter`：标题行结束即 `ChapterOpened`（不等整章/封存），下一标题/finish 关闭；章范围/正文范围按绝对 UTF‑16 偏移无缝覆盖，长前言与无标题全文成前言章；>25k 仅 `suspectedMissingHeading` 不续章；稳定 ID `ch-N`；JVM `ChapterSegmentationTest` 2 项红转绿（10k/30k/500k/2M 单章 1 个身份；长前言+短长短 4 章按 1/17/4096/全文切块范围覆盖，首章提前开放，旧 v2 仍拆 30k 章；流式 13M+28.5M 码元单章保持 1 章，实测 302 ms）；JVM 全量 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；无新增真机项 |
 | C04 无标题回退 | 已完成（J） | `TocFallback`：发现标题优先、零命中未封存不决定、后半本标题覆盖按节请求并提示替换；封存零标题可按整篇或显式 10k 虚拟节；段落尾/句尾/安全字素边界切点，避免拆代理对/组合音标/ZWJ emoji；虚拟节 `virtual=true` 不导出、范围连续、原文长度不变；JVM `TocFallbackTest` 2 项红转绿，覆盖 35k 四节、60k 六节、段尾/句尾/emoji 优先级；JVM 全量 279 项、8 skip、0 fail（`build/acceptance/20270101T132003Z-normal`）；无新增真机项 |
 | C05 同一份识别规格 | 已完成（J+D） | `SegmentationSpec`/`SegmentationEngine`/`SegmentationSpecCodec`：初导/抽样/全文预览/应用/重开共用规格；默认整行、捕获组源范围映射、可选捕获回退、手动规则优先、非法正则/越界捕获/缺失规则拒绝、长度边界、digest 包含有效规则/选项使旧预览 stale、抽样 `completeScan=false` 不可应用；JVM `SegmentationSpecTest` 2 项与真机 `SegmentationSpecDeviceTest.previewUsesAppliedSpec` 1 项红转绿，归档 `build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`；JVM 全量 281 项、8 skip、0 fail（`build/acceptance/20270101T132336Z-normal`）；v2 旧入口隔离，接入切换留阶段 6 |
-| C06–Z04 | 未开始 | 阶段 2 继续；C06 先写 `staleStructureDraftCannotCommit` JVM+设备测试，前置 C03、C04、C05、S05 |
+| C06 重分章与手工修正 | 已完成（J+D，未提交） | `StructureDraft`/`StructureDraftEditor`/`StructureDraftPolicy` + SQLite v4 `structure_drafts`/`structure_draft_chapters`/`structure_draft_mappings`：完整草稿绑定 book/revision/baseStructure/specDigest；忽略/拆分/合并/改名/撤销；未变 ID 保留、拆分与合并映射记录；`commitStructureDraft` 单事务校验新鲜度（修订/结构/规则）并仅切 active_structure，正文文件/修订/摘要/位置/书签不变；JVM `StructureDraftTest.staleStructureDraftCannotCommit` 通过（实现后补测试；禁用 staleReason 负对照失败后恢复通过）；真机 `StructureDraftDeviceTest.staleStructureDraftCannotCommit` 通过（`build/acceptance/20270101T231445Z-device-StructureDraftDeviceTest`）；全量门禁 282 项、8 skip、0 fail（`build/acceptance/20270101T231615Z-normal`）；按新规则未单独提交 |
+| C07 目录诊断与交互 | 已完成（D+P，设备计时证据） | `TocListController`/`TocTitleBackfill`：稳定 ID 选择跨筛选/滚动/补名保持；切片可见行；补名仅每空白标题一次有界 `readInto`（首个有效正文片段，可取消）；诊断缺号/倒序/重复/空章/疑似漏章；批量改名预览可取消/应用/撤销且不删条目；真机 `TocListDeviceTest.filteredTocKeepsStableSelection` 通过（`build/acceptance/20270101T231837Z-device-TocListDeviceTest`，12,000 条、24 次补名读取、取消只填 1 条、改名前后 12,000 条）；12,000 条 × 100 次操作实测 88 ms（总 186 ms）；未新增 JVM 测试 |
+| C08 实书目录审计 | 已完成（J+H） | `RealNovelTocAuditor`：编号/标题/卷号/首部密集目录/全书分布评估；空格与全角编号、中文卷号、`body-reference` 与 `front-matter-toc` 拒绝、相邻等价标题合并、同号异副标题冲突诊断；`AnnotatedNovelAudit.kt` 移至主源集；JVM `RealNovelTocAuditTest.realNovelBoundariesMatchAnnotations` 通过（合成标注样本 33 边界、6950–6976 共 27 个带空格边界及相邻正文、10/11 合并、93/94 冲突、同数同末章号错误边界仍被 diff 报出；实书 534,520 行审计 582 ms、13,875 边界、13,880 候选、13,660 组、末章号 10,488）；全量门禁 283 项、8 skip、0 fail（`build/acceptance/20270101T232421Z-normal`）；无新增真机项 |
+| F01 投影游标 | 已完成（J） | `ReadingCursor`/`ReadingProjection`：事件（opened/content/closed）携带角色/源范围/映射/断行提示；仅 LF 或 `finish` 结束段落、片段尾不造伪段尾；事件文本复制不受缓冲复用影响；六种段落角色；JVM `ReadingProjectionTest.cursorDoesNotInventParagraphEnd` 通过（实现后补测试；经编译与源偏移断言修正）；全量门禁 284 项、8 skip、0 fail（`build/acceptance/20270101T232724Z-normal`）；无真机项 |
+| F02 基础整理与原文模式 | 已完成（J+D） | `BasicReadingFormatter`：普通段隐藏原缩进并只加一次用户缩进（不叠加）、100 空行折叠且无空段、标题后空行→1 语义间隔、对白/分场/分隔符/书信/作者附言行保留不合并、原文模式保留原缩进、`renderOriginal` 原文导出不变、格式化幂等且 Basic↔Original 切换无累积；JVM `BasicReadingFormatterTest.basicFormatIndentsExactlyOnce` 与真机 `FormattingDeviceTest.basicFormatIndentsExactlyOnce` 通过（`build/acceptance/20270101T232939Z-device-FormattingDeviceTest`）；全量门禁 285 项、8 skip、0 fail（`build/acceptance/20270101T233001Z-normal`） |
+| F03 不可见字符分类 | 已完成（J） | `InvisibleTextProjection`：仅 NUL/非显示 C0/C1/DEL 在投影隐藏并计数（按码点计数 + 源范围）、U+00A0/202F/2060/200B/200D/200C/00AD/FEFF/变体选择符/方向控制符/U+FFFD 保留并映射源偏移；NBSP 类前后不可软断、ZWJ 序列不拆、ZWSP/软连字符可断；JVM `InvisibleTextProjectionTest.invisibleCharactersCarrySemantics` 通过（实现后补测试）；全量门禁 286 项、8 skip、0 fail（`build/acceptance/20270101T233131Z-normal`）；无真机项 |
+| F04 源范围双向映射 | 已完成（J） | `SourceProjectionMap`/`SourceProjectionMapBuilder`：Visible/InsertedIndent/HiddenIndent/HiddenControl/CollapsedBlank/Replacement runs；投影↔源范围/偏移双向映射、隐藏与折叠空区间、插入零长度源边界与 affinity、替换整组回映全部源范围、代理对/ZWJ 码元级映射、源基线平移；JVM `SourceProjectionMapTest.hiddenCollapsedInsertedRanges` 通过（实现后补测试；边界/吸附期望修正后通过）；全量门禁 287 项、8 skip、0 fail（`build/acceptance/20270101T233537Z-normal`）；无真机项 |
+| F05 配置与局部索引 | 已完成（J+P，桌面 JVM 计数/命中率证据） | `ProjectionConfig`/`BookProjectionConfigStore`/`ProjectionIndexCache`：按书覆盖全局、theme 不进 key、key 含 mode/indent/simplified/wordList/rules；常见缩进按规则重算，仅异常段与稀疏重放点缓存，条目/字节双上限超限拒绝并按需重放；删除派生缓存后显示/映射/人工修正一致；日夜切换不变、简繁只转一次、原文导出不变；JVM `ProjectionIndexCacheTest.mappingCacheCanBeDiscarded` 通过（实现后补测试；期望修正后通过；10,001 段、缓存 50 条/4166 字节、拒绝 967、hits 50；字节上限 2048→25 条/2024 字节/拒绝 9976）；全量门禁 288 项、8 skip、0 fail（`build/acceptance/20270101T233822Z-normal`）；无真机项 |
+| L01–Z04 | 未开始 | 阶段 2 任务已全部完成，待阶段 2 累计回归验收提交推送；阶段 3 从 L01 统一有效版心开始（前置 F05、A03） |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**281 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T132336Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**288 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T233822Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
@@ -247,8 +313,11 @@
 - I05 新增真机证据：`StablePrefixImportDeviceTest.firstWindowDoesNotWaitForChapterEnd` 通过，归档 `build/acceptance/20270101T125732Z-device-StablePrefixImportDeviceTest`
 - I06 新增真机证据：`ImportTransactionDeviceTest` 2 项通过，归档 `build/acceptance/20270101T130259Z-device-ImportTransactionDeviceTest`；schema v3 后 S03/S05/S06 回归通过，归档 `build/acceptance/20270101T130323Z-device-ContentMetadataDeviceTest`、`build/acceptance/20270101T130326Z-device-ContentPositionDeviceTest`、`build/acceptance/20270101T130328Z-device-ShelfBindingDeviceTest`
 - C05 新增真机证据：`SegmentationSpecDeviceTest.previewUsesAppliedSpec` 通过，归档 `build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`
+- C06 新增真机证据：`StructureDraftDeviceTest.staleStructureDraftCannotCommit` 通过，归档 `build/acceptance/20270101T231445Z-device-StructureDraftDeviceTest`
+- C07 新增真机证据：`TocListDeviceTest.filteredTocKeepsStableSelection` 通过，归档 `build/acceptance/20270101T231837Z-device-TocListDeviceTest`
+- F02 新增真机证据：`FormattingDeviceTest.basicFormatIndentsExactlyOnce` 通过，归档 `build/acceptance/20270101T232939Z-device-FormattingDeviceTest`
 
-> 当前 281 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项、C03 的 2 项、C04 的 2 项与 C05 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 288 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项、C03 的 2 项、C04 的 2 项、C05 的 2 项、C06 的 1 项、C08 的 1 项、F01 的 1 项、F02 的 1 项、F03 的 1 项、F04 的 1 项与 F05 的 1 项 JVM 测试（S06、C07 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -267,7 +336,14 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。C05 已提交推送；C06 尚未开始，下一轮先写 `staleStructureDraftCannotCommit` JVM+设备测试。
+- C06：`app/src/main/kotlin/com/shuli/reader/data/StructureDraft.kt`、`ContentMetadataStore.kt`（schema v4 + 草稿表/提交方法）、`app/src/test/kotlin/com/shuli/reader/data/StructureDraftTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/StructureDraftDeviceTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ContentMetadataDeviceTest.kt`（schema 4 期望）、`docs/02`、`docs/08`、`docs/09`
+- C07：`app/src/main/kotlin/com/shuli/reader/data/TocController.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/TocListDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+- C08：`app/src/main/kotlin/com/shuli/reader/data/RealNovelTocAudit.kt`、`app/src/main/kotlin/reader/layout/AnnotatedNovelAudit.kt`（自测试源集移入）、删除 `app/src/test/kotlin/reader/layout/AnnotatedNovelAudit.kt`、`app/src/test/kotlin/com/shuli/reader/data/RealNovelTocAuditTest.kt`、`docs/02`、`docs/08`、`docs/09`
+- F01：`app/src/main/kotlin/com/shuli/reader/data/ReadingProjection.kt`、`app/src/test/kotlin/com/shuli/reader/data/ReadingProjectionTest.kt`、`docs/02`、`docs/08`、`docs/09`
+- F02：`app/src/main/kotlin/com/shuli/reader/data/BasicReadingFormatter.kt`、`app/src/test/kotlin/com/shuli/reader/data/BasicReadingFormatterTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/FormattingDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+- F03：`app/src/main/kotlin/com/shuli/reader/data/InvisibleTextProjection.kt`、`app/src/test/kotlin/com/shuli/reader/data/InvisibleTextProjectionTest.kt`、`docs/02`、`docs/08`、`docs/09`
+- F04：`app/src/main/kotlin/com/shuli/reader/data/SourceProjectionMap.kt`、`app/src/test/kotlin/com/shuli/reader/data/SourceProjectionMapTest.kt`、`docs/02`、`docs/08`、`docs/09`
+- F05：`app/src/main/kotlin/com/shuli/reader/data/ProjectionIndexCache.kt`、`app/src/test/kotlin/com/shuli/reader/data/ProjectionIndexCacheTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -301,6 +377,14 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - C03 逻辑章分段：`LongChapterSegmenter` 标题行即开章/下一标题或 finish 关闭、源偏移无缝覆盖、长章仅疑似漏章、稳定 ID；旧 v2 续章隔离
 - C04 无标题回退：`NoTocFallback` 等待封存、标题优先、整篇/显式 10k 虚拟节、段尾→句尾→安全字素切点、虚拟节不导出与替换提示
 - C05 识别规格：`SegmentationSpec`/`SegmentationEngine` 统一预览与应用（默认整行、捕获组、手动规则、非法输入拒绝、抽样不可提交、规则/选项 digest stale）；`SegmentationSpecCodec` 重开
+- C06 结构草稿：`StructureDraftEditor` 忽略/拆分/合并/改名/撤销、稳定 ID 与拆并映射；SQLite v4 草稿表与 `commitStructureDraft` 单事务新鲜度校验并仅切结构，正文/修订/摘要/位置/书签不变
+- C07 目录交互：`TocListController` 稳定 ID 选择/筛选/切片/滚动/诊断/批量改名预览与撤销；`TocTitleBackfill` 有界首段补名与可取消
+- C08 实书审计：`RealNovelTocAuditor` 候选评估/首部目录拒绝/空格与全角编号/中文卷号/同号冲突诊断/手标 diff；实书 534,520 行审计 582 ms
+- F01 投影游标：`ReadingCursor` 事件/角色/源范围/映射/断行提示，仅 LF/finish 结束段落，缓冲复用安全
+- F02 基础整理：`BasicReadingFormatter` 普通段单次用户缩进、空行折叠与标题间隔、特殊段保留、原文模式/导出不变、幂等切换
+- F03 不可见字符：`InvisibleTextProjection` 隐藏并计数 NUL/非显示控制符，保护语义不可见字符与 NBSP 不软断、源范围映射
+- F04 双向映射：`SourceProjectionMap` 可见/隐藏/折叠/插入/替换 runs 双向映射、affinity、替换整组回映、代理对 ZWJ 码元级映射
+- F05 配置索引：`BookProjectionConfigStore` 按书覆盖全局与 key 组成；`ProjectionIndexCache` 规则重算常见缩进、异常/稀疏缓存与条目/字节上限、删除缓存结果不变、人工修正保留、简繁只转一次
 
 ## 尚未完成的重构
 
@@ -325,7 +409,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 为 C06「重分章与手工修正」写 `staleStructureDraftCannotCommit` JVM+设备测试：预览后改正文再提交或移动章界使历史书签/修订错位须失败；只提交同源同规则完整草稿；支持忽略、拆分、合并、改目录名和撤销，沿用未变 ID 并记录拆并映射；同一事务切结构、原摘要/换行不动，覆盖返回/取消/旧草稿/冷重开且读者仍在原句
+1. 提交并推送阶段 2（仅暂存阶段 2 代码/测试/文档，不包含用户的 `AGENT_EXECUTION.md`、`docs/README.md`、`docs/agent-execution-rules.md`），核对远端后进入阶段 3 L01 统一有效版心（前置 F05、A03）
 
 ## 重要架构决策
 

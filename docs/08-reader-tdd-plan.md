@@ -302,17 +302,17 @@ python tools/check_reader.py --v3
   - **绿**　初导、抽样、全文预览、应用和重开共用 SegmentationSpec。默认整行，显式捕获组同样提取。
   - **重构与复验**　覆盖手动规则优先、非法正则、长度边界、匹配范围、规则变化与无效捕获。抽样只报扫描范围，不能提交为全文。
 
-- [ ] **C06 重分章与手工修正**　J+D · `staleStructureDraftCannotCommit` · 前置 C03、C04、C05、S05
+- [x] **C06 重分章与手工修正**　J+D · `staleStructureDraftCannotCommit` · 前置 C03、C04、C05、S05
   - **红**　预览后改正文再提交，或移动章界使历史书签和修订错位。
   - **绿**　只提交同源同规则的完整草稿。支持忽略、拆分、合并、改目录名和撤销，沿用未变 ID，记录拆并映射。
   - **重构与复验**　同一事务切结构，原文摘要和换行不动。覆盖返回、取消、旧草稿及冷重开，读者仍在原句。
 
-- [ ] **C07 目录诊断与交互**　D+P · `filteredTocKeepsStableSelection` · 前置 C06、N04
+- [x] **C07 目录诊断与交互**　D+P · `filteredTocKeepsStableSelection` · 前置 C06、N04
   - **红**　上万条目录中定位、快速拖到底、过滤、扫描缺名、批量预览和取消同时发生。
   - **绿**　按稳定 ID 定位全部、已修订、缺名和书签。先显示可见行，补名仅读首个有效正文片段。
   - **重构与复验**　后台不抢滚动。提供缺号、倒序、重复、空章和疑似漏章上下文。批量更名预览可撤回，禁止自动删文。
 
-- [ ] **C08 实书目录审计**　J+H · `realNovelBoundariesMatchAnnotations` · 前置 C06、A02
+- [x] **C08 实书目录审计**　J+H · `realNovelBoundariesMatchAnnotations` · 前置 C06、A02
   - **红**　将首部密集目录误判成正文、漏掉带空格章号或误并有正文的同号章，逐例报告。
   - **绿**　按编号、标题上下文、卷号、密度和全书分布评估候选，输出结构与诊断原因。
   - **重构与复验**　核对 6950–6976 全部 27 个源边界及相邻正文。按手标集合列误拆漏章，原始候选总数与末章编号不能作正确答案。
@@ -321,27 +321,27 @@ python tools/check_reader.py --v3
 
 在 `TextCleaner`、`TextNormalizer`、`ChineseConverter` 和 `ReadingPreferences` 之间建立投影边界，新增 `ReadingProjectionTest`。
 
-- [ ] **F01 投影游标**　J · `cursorDoesNotInventParagraphEnd` · 前置 I04、S05
+- [x] **F01 投影游标**　J · `cursorDoesNotInventParagraphEnd` · 前置 I04、S05
   - **红**　刚好在片段尾停读，再复用缓冲，先前结果被改写或出现伪段尾。
   - **绿**　提供按源定位的 ParagraphMeta 与 ReadingCursor，事件携带角色、范围、映射和断行提示。
   - **重构与复验**　区分章名、正文、对白、分场、作者附言、分隔符。开放尾不发结束事件，换缓冲后已发布结果保持不可变。
 
-- [ ] **F02 基础整理与原文模式**　J+D · `basicFormatIndentsExactlyOnce` · 前置 F01、C02
+- [x] **F02 基础整理与原文模式**　J+D · `basicFormatIndentsExactlyOnce` · 前置 F01、C02
   - **红**　两个全角空格叠加用户缩进、空白 100 行、转场分隔线与独立对白。
   - **绿**　普通段缩进一次，标题附近空白折成一个间隔。保留转场、书信、聊天和不确定的换行。原文模式保留原缩进。
   - **重构与复验**　按 04 §1 的短样本逐段验收，格式切换、重复打开无累积转换、无额外空白页，原文导出不变。
 
-- [ ] **F03 不可见字符分类**　J · `invisibleCharactersCarrySemantics` · 前置 F01、I03
+- [x] **F03 不可见字符分类**　J · `invisibleCharactersCarrySemantics` · 前置 F01、I03
   - **红**　通用清洗误删 ZWJ、ZWNJ、变体选择符，或把 NBSP 变成可断空格。
   - **绿**　NUL 和无显示控制符仅在投影隐藏并计数。保护 U+00A0、202F、2060、200B、00AD、内部 FEFF 和方向控制符。
   - **重构与复验**　按 04 §5.2 逐类对照，保留软断、条件连字符和连接语义。调试显示控制符不写回。
 
-- [ ] **F04 源范围双向映射**　J · `hiddenCollapsedInsertedRanges` · 前置 F02、F03
+- [x] **F04 源范围双向映射**　J · `hiddenCollapsedInsertedRanges` · 前置 F02、F03
   - **红**　两全角空格后的“甲...乙”投影为“甲……乙”，错误实现会把乙的源偏移记成 3。
   - **绿**　实现原样、隐藏、多对一替换和插入映射。乙保持源偏移 6，选中省略号对应源 [3,6)，零长插入按亲和处理。
   - **重构与复验**　本轮用受控映射测试，G03 再接真实转换。属性测试断言单调、合法、可见内容回映完整，不要求隐藏字符逐一可逆。
 
-- [ ] **F05 配置与局部索引**　J+P · `mappingCacheCanBeDiscarded` · 前置 F04、C06
+- [x] **F05 配置与局部索引**　J+P · `mappingCacheCanBeDiscarded` · 前置 F04、C06
   - **红**　每行两格缩进、人工修正和例外超过索引上限。删除缓存后定位或显示改变。
   - **绿**　常见缩进按规则重算，仅持久化例外与稀疏重放点。FormatSpec 按书覆盖全局，简繁、词表和规则版本进入键。
   - **重构与复验**　按 04 §7 试验 2 MiB 或 65,536 条上限，超限重放。报告字节和命中率，验证日夜切换、简繁只转一次和人工修正不丢。

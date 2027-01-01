@@ -113,7 +113,7 @@ data class BookSummary(
  */
 class ContentMetadataStore private constructor(private val db: SQLiteDatabase) : Closeable, ImportDraftRepository {
     companion object {
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
 
         fun open(file: File): ContentMetadataStore = openInternal(file, createVersion = SCHEMA_VERSION)
 
@@ -252,6 +252,46 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
             )
             if (version >= 2) createReadingSessions(db)
             if (version >= 3) createImportDrafts(db)
+            if (version >= 4) createStructureDrafts(db)
+        }
+
+        private fun createStructureDrafts(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS structure_drafts(" +
+                    "draft_id TEXT PRIMARY KEY NOT NULL," +
+                    "book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE," +
+                    "revision_id TEXT NOT NULL REFERENCES content_revisions(revision_id)," +
+                    "base_structure_id TEXT NOT NULL," +
+                    "spec_digest BLOB NOT NULL," +
+                    "state TEXT NOT NULL CHECK(state IN ('editing','committed','discarded'))," +
+                    "created_at INTEGER NOT NULL," +
+                    "updated_at INTEGER NOT NULL)",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_structure_drafts_book ON structure_drafts(book_id, updated_at)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS structure_draft_chapters(" +
+                    "draft_id TEXT NOT NULL REFERENCES structure_drafts(draft_id) ON DELETE CASCADE," +
+                    "chapter_id TEXT NOT NULL," +
+                    "start INTEGER NOT NULL CHECK(start >= 0)," +
+                    "end INTEGER NOT NULL CHECK(end >= start)," +
+                    "heading_start INTEGER NOT NULL," +
+                    "heading_end INTEGER NOT NULL," +
+                    "title TEXT NOT NULL," +
+                    "kind TEXT NOT NULL," +
+                    "ordinal INTEGER NOT NULL," +
+                    "PRIMARY KEY(draft_id, chapter_id)," +
+                    "UNIQUE(draft_id, ordinal)," +
+                    "CHECK(heading_start >= start AND heading_end <= end AND heading_start <= heading_end))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS structure_draft_mappings(" +
+                    "draft_id TEXT NOT NULL REFERENCES structure_drafts(draft_id) ON DELETE CASCADE," +
+                    "ordinal INTEGER NOT NULL," +
+                    "kind TEXT NOT NULL CHECK(kind IN ('split','merge'))," +
+                    "source_ids TEXT NOT NULL," +
+                    "result_ids TEXT NOT NULL," +
+                    "PRIMARY KEY(draft_id, ordinal))",
+            )
         }
 
         private fun createImportDrafts(db: SQLiteDatabase) {
@@ -296,6 +336,10 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
                 if (version < 3) {
                     createImportDrafts(db)
                     version = 3
+                }
+                if (version < 4) {
+                    createStructureDrafts(db)
+                    version = 4
                 }
                 db.version = version
                 db.setTransactionSuccessful()
@@ -707,6 +751,294 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
             true
         }
     }
+
+    /** C06: persists one complete structure draft separately from the active root. */
+    fun saveStructureDraft(draft: StructureDraft, now: Long = System.currentTimeMillis()): Boolean {
+        if (draft.draftId.isBlank() || draft.bookId.isBlank() || draft.revisionId.isBlank() ||
+            draft.baseStructureId.isBlank() || draft.specDigest.size != 32
+        ) {
+            throw StructureDraftException("Invalid structure draft ${draft.draftId}")
+        }
+        val normalized = draft.normalized()
+        StructureDraftPolicy.validateChapters(normalized.chapters)
+        return transaction {
+            val summary = bookSummary(normalized.bookId) ?: throw StructureDraftException("Unknown book ${normalized.bookId}")
+            val revision = revisionRow(normalized.revisionId)
+                ?: throw StructureDraftException("Unknown revision ${normalized.revisionId}")
+            if (revision.bookId != normalized.bookId) {
+                throw StructureDraftException("Draft revision does not belong to book ${normalized.bookId}")
+            }
+            if (normalized.chapters.isNotEmpty() && normalized.chapters.last().end > revision.length) {
+                throw StructureDraftException("Draft chapters exceed revision length ${revision.length}")
+            }
+            val base = structureRow(normalized.baseStructureId)
+                ?: throw StructureDraftException("Unknown base structure ${normalized.baseStructureId}")
+            if (base.bookId != normalized.bookId || base.revisionId != normalized.revisionId) {
+                throw StructureDraftException("Base structure does not describe revision ${normalized.revisionId}")
+            }
+            val existing = structureDraftRow(normalized.draftId)
+            val createdAt = existing?.createdAt ?: now
+            db.insertWithOnConflict(
+                "structure_drafts",
+                null,
+                ContentValues().apply {
+                    put("draft_id", normalized.draftId)
+                    put("book_id", normalized.bookId)
+                    put("revision_id", normalized.revisionId)
+                    put("base_structure_id", normalized.baseStructureId)
+                    put("spec_digest", normalized.specDigest)
+                    put("state", StructureDraftState.Editing.dbValue)
+                    put("created_at", createdAt)
+                    put("updated_at", now)
+                },
+                SQLiteDatabase.CONFLICT_REPLACE,
+            )
+            db.delete("structure_draft_chapters", "draft_id=?", arrayOf(normalized.draftId))
+            db.delete("structure_draft_mappings", "draft_id=?", arrayOf(normalized.draftId))
+            for (chapter in normalized.chapters) {
+                db.insertOrThrow(
+                    "structure_draft_chapters",
+                    null,
+                    ContentValues().apply {
+                        put("draft_id", normalized.draftId)
+                        put("chapter_id", chapter.chapterId)
+                        put("start", chapter.start)
+                        put("end", chapter.end)
+                        put("heading_start", chapter.headingStart)
+                        put("heading_end", chapter.headingEnd)
+                        put("title", chapter.title)
+                        put("kind", chapter.kind)
+                        put("ordinal", chapter.ordinal)
+                    },
+                )
+            }
+            var mappingOrdinal = 0
+            for (split in normalized.splits) {
+                db.insertOrThrow(
+                    "structure_draft_mappings",
+                    null,
+                    ContentValues().apply {
+                        put("draft_id", normalized.draftId)
+                        put("ordinal", mappingOrdinal++)
+                        put("kind", "split")
+                        put("source_ids", StructureDraft.joinIds(listOf(split.sourceChapterId)))
+                        put("result_ids", StructureDraft.joinIds(split.resultingChapterIds))
+                    },
+                )
+            }
+            for (merge in normalized.merges) {
+                db.insertOrThrow(
+                    "structure_draft_mappings",
+                    null,
+                    ContentValues().apply {
+                        put("draft_id", normalized.draftId)
+                        put("ordinal", mappingOrdinal++)
+                        put("kind", "merge")
+                        put("source_ids", StructureDraft.joinIds(merge.sourceChapterIds))
+                        put("result_ids", StructureDraft.joinIds(listOf(merge.resultingChapterId)))
+                    },
+                )
+            }
+            true
+        }
+    }
+
+    fun readStructureDraft(draftId: String): StructureDraftRecord? = transaction {
+        val row = structureDraftRow(draftId) ?: return@transaction null
+        val chapters = structureDraftChapters(draftId)
+        val splits = ArrayList<DraftSplitMapping>()
+        val merges = ArrayList<DraftMergeMapping>()
+        db.rawQuery(
+            "SELECT kind,source_ids,result_ids FROM structure_draft_mappings WHERE draft_id=? ORDER BY ordinal",
+            arrayOf(draftId),
+        ).use { c ->
+            while (c.moveToNext()) {
+                val kind = c.getString(0)
+                val sources = StructureDraft.splitIds(c.getString(1))
+                val results = StructureDraft.splitIds(c.getString(2))
+                when (kind) {
+                    "split" -> splits += DraftSplitMapping(sources.firstOrNull() ?: "", results)
+                    "merge" -> merges += DraftMergeMapping(sources, results.firstOrNull() ?: "")
+                }
+            }
+        }
+        val draft = StructureDraft(
+            draftId = row.draftId,
+            bookId = row.bookId,
+            revisionId = row.revisionId,
+            baseStructureId = row.baseStructureId,
+            specDigest = row.specDigest,
+            chapters = chapters,
+            splits = splits,
+            merges = merges,
+        )
+        StructureDraftRecord(draft, row.state, row.createdAt, row.updatedAt)
+    }
+
+    fun listStructureDrafts(bookId: String): List<StructureDraftRecord> {
+        val ids = db.rawQuery(
+            "SELECT draft_id FROM structure_drafts WHERE book_id=? ORDER BY updated_at DESC, draft_id",
+            arrayOf(bookId),
+        ).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        return ids.mapNotNull { readStructureDraft(it) }
+    }
+
+    /** Cancel/return a draft without touching the active root. */
+    fun discardStructureDraft(draftId: String, now: Long = System.currentTimeMillis()): Boolean =
+        db.update(
+            "structure_drafts",
+            ContentValues().apply {
+                put("state", StructureDraftState.Discarded.dbValue)
+                put("updated_at", now)
+            },
+            "draft_id=? AND state=?",
+            arrayOf(draftId, StructureDraftState.Editing.dbValue),
+        ) == 1
+
+    /**
+     * C06 commit: publishes the complete draft as a new structure and switches the active
+     * structure in ONE transaction. Content files/revisions/digests are never touched; the
+     * draft must match the current committed revision, base structure and spec digest.
+     */
+    fun commitStructureDraft(
+        draftId: String,
+        newStructureId: String,
+        currentSpecDigest: ByteArray,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (newStructureId.isBlank() || currentSpecDigest.size != 32) {
+            throw StructureDraftException("Invalid commit arguments")
+        }
+        return transaction {
+            val record = readStructureDraft(draftId)
+                ?: throw StructureDraftException("Unknown structure draft $draftId")
+            if (record.state != StructureDraftState.Editing) {
+                throw StaleStructureDraftException("Structure draft $draftId is ${record.state.dbValue}, not editable")
+            }
+            val draft = record.draft
+            val summary = bookSummary(draft.bookId)
+                ?: throw StaleStructureDraftException("Unknown book ${draft.bookId}")
+            val stale = StructureDraftPolicy.staleReason(
+                draft = draft,
+                currentRevisionId = summary.activeRevision,
+                currentStructureId = summary.activeStructure,
+                currentSpecDigest = currentSpecDigest,
+            )
+            if (stale != null) throw StaleStructureDraftException(stale)
+            val revision = revisionRow(draft.revisionId)
+                ?: throw StaleStructureDraftException("Active revision ${draft.revisionId} is missing")
+            if (revision.bookId != draft.bookId || revision.status != "committed") {
+                throw StaleStructureDraftException("Revision ${draft.revisionId} is not committed")
+            }
+            StructureDraftPolicy.validateChapters(draft.chapters, revision.length)
+            if (structureRow(newStructureId) != null) {
+                throw ContentMetadataException("Duplicate structure $newStructureId")
+            }
+            db.insertOrThrow(
+                "structures",
+                null,
+                ContentValues().apply {
+                    put("structure_id", newStructureId)
+                    put("book_id", draft.bookId)
+                    put("revision_id", draft.revisionId)
+                    put("rules_digest", draft.specDigest)
+                    put("created_at", now)
+                },
+            )
+            for (chapter in draft.chapters) {
+                db.insertOrThrow(
+                    "chapters",
+                    null,
+                    ContentValues().apply {
+                        put("structure_id", newStructureId)
+                        put("chapter_id", chapter.chapterId)
+                        put("start", chapter.start)
+                        put("end", chapter.end)
+                        put("heading_start", chapter.headingStart)
+                        put("heading_end", chapter.headingEnd)
+                        put("title", chapter.title)
+                        put("kind", chapter.kind)
+                        put("ordinal", chapter.ordinal)
+                    },
+                )
+            }
+            val updated = db.update(
+                "books",
+                ContentValues().apply {
+                    put("active_structure", newStructureId)
+                    put("updated_at", now)
+                },
+                "book_id=? AND active_revision=? AND active_structure=?",
+                arrayOf(draft.bookId, draft.revisionId, draft.baseStructureId),
+            )
+            if (updated != 1) throw StaleStructureDraftException("Active root changed concurrently")
+            db.update(
+                "structure_drafts",
+                ContentValues().apply {
+                    put("state", StructureDraftState.Committed.dbValue)
+                    put("updated_at", now)
+                },
+                "draft_id=?",
+                arrayOf(draftId),
+            )
+            true
+        }
+    }
+
+    private data class StructureDraftRow(
+        val draftId: String,
+        val bookId: String,
+        val revisionId: String,
+        val baseStructureId: String,
+        val specDigest: ByteArray,
+        val state: StructureDraftState,
+        val createdAt: Long,
+        val updatedAt: Long,
+    )
+
+    private fun structureDraftRow(draftId: String): StructureDraftRow? =
+        db.rawQuery(
+            "SELECT draft_id,book_id,revision_id,base_structure_id,spec_digest,state,created_at,updated_at " +
+                "FROM structure_drafts WHERE draft_id=?",
+            arrayOf(draftId),
+        ).use { c ->
+            if (!c.moveToFirst()) null else StructureDraftRow(
+                draftId = c.getString(0),
+                bookId = c.getString(1),
+                revisionId = c.getString(2),
+                baseStructureId = c.getString(3),
+                specDigest = c.getBlob(4),
+                state = structureDraftStateFromDb(c.getString(5)),
+                createdAt = c.getLong(6),
+                updatedAt = c.getLong(7),
+            )
+        }
+
+    private fun structureDraftChapters(draftId: String): List<StructureDraftChapter> =
+        db.rawQuery(
+            "SELECT chapter_id,start,end,heading_start,heading_end,title,kind,ordinal " +
+                "FROM structure_draft_chapters WHERE draft_id=? ORDER BY ordinal",
+            arrayOf(draftId),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(
+                        StructureDraftChapter(
+                            chapterId = c.getString(0),
+                            start = c.getLong(1),
+                            end = c.getLong(2),
+                            headingStart = c.getLong(3),
+                            headingEnd = c.getLong(4),
+                            title = c.getString(5),
+                            kind = c.getString(6),
+                            ordinal = c.getInt(7),
+                        ),
+                    )
+                }
+            }
+        }
 
     /**
      * S05: persists only the revision-bound anchor. Never touches content files, structures

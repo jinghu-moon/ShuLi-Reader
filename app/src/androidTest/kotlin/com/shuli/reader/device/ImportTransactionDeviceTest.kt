@@ -193,7 +193,7 @@ class ImportTransactionDeviceTest {
             store = null
             val reopened = openStore()
             store = reopened
-            assertEquals(3, reopened.schemaVersion())
+            assertEquals(4, reopened.schemaVersion())
             assertOldRoot(reopened, bookId)
             val failedDraft = reopened.listImportDrafts(bookId).single()
             assertEquals(tx.draftId, failedDraft.draftId)
