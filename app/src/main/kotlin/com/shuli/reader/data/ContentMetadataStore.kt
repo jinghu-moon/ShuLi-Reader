@@ -111,9 +111,9 @@ data class BookSummary(
  * All multi-row write paths are short transactions; publishRoot is a compare-and-set on the
  * parent revision so a reader can never see a new structure paired with an old revision.
  */
-class ContentMetadataStore private constructor(private val db: SQLiteDatabase) : Closeable {
+class ContentMetadataStore private constructor(private val db: SQLiteDatabase) : Closeable, ImportDraftRepository {
     companion object {
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
 
         fun open(file: File): ContentMetadataStore = openInternal(file, createVersion = SCHEMA_VERSION)
 
@@ -251,6 +251,24 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
                     "write_sequence INTEGER NOT NULL DEFAULT 0)",
             )
             if (version >= 2) createReadingSessions(db)
+            if (version >= 3) createImportDrafts(db)
+        }
+
+        private fun createImportDrafts(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS import_drafts(" +
+                    "draft_id TEXT PRIMARY KEY NOT NULL," +
+                    "book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE," +
+                    "source_digest BLOB NOT NULL," +
+                    "source_size INTEGER NOT NULL CHECK(source_size >= 0)," +
+                    "consumed_bytes INTEGER NOT NULL CHECK(consumed_bytes >= 0)," +
+                    "readable_chars INTEGER NOT NULL CHECK(readable_chars >= 0)," +
+                    "file_id TEXT NOT NULL," +
+                    "relative_path TEXT NOT NULL," +
+                    "stage TEXT NOT NULL CHECK(stage IN ('sample','body','sealed','failed','cancelled'))," +
+                    "updated_at INTEGER NOT NULL)",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_import_drafts_book ON import_drafts(book_id, updated_at)")
         }
 
         private fun createReadingSessions(db: SQLiteDatabase) {
@@ -274,6 +292,10 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
                 if (version < 2) {
                     createReadingSessions(db)
                     version = 2
+                }
+                if (version < 3) {
+                    createImportDrafts(db)
+                    version = 3
                 }
                 db.version = version
                 db.setTransactionSuccessful()
@@ -481,39 +503,29 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
         expectedRevision: String?,
         revisionId: String,
         structureId: String,
-    ): Boolean {
-        db.beginTransaction()
-        try {
-            if (!bookExists(bookId)) throw ContentMetadataException("Unknown book $bookId")
-            val current = bookSummary(bookId)!!.activeRevision
-            if (current != expectedRevision) return false
-            val revision = revisionRow(revisionId) ?: throw ContentMetadataException("Unknown revision $revisionId")
-            if (revision.bookId != bookId || revision.status != "committed") throw ContentMetadataException("Revision not publishable")
-            val structure = structureRow(structureId) ?: throw ContentMetadataException("Unknown structure $structureId")
-            if (structure.bookId != bookId || structure.revisionId != revisionId) {
-                throw ContentMetadataException("Structure and revision do not describe the same version")
-            }
-            validateStoredRevision(revisionId, bookId, revision.length)
-            validateStoredStructure(structureId, revision.length)
-            val updated = db.update(
-                "books",
-                ContentValues().apply {
-                    put("active_revision", revisionId)
-                    put("active_structure", structureId)
-                    put("import_state", "ready")
-                    put("updated_at", System.currentTimeMillis())
-                },
-                "book_id=? AND COALESCE(active_revision,'')=?",
-                arrayOf(bookId, expectedRevision ?: ""),
-            )
-            if (updated != 1) return false
-            db.setTransactionSuccessful()
-            return true
-        } catch (error: SQLiteException) {
-            throw ContentMetadataException("Root publish failed: ${error.message}")
-        } finally {
-            db.endTransaction()
+    ): Boolean = transaction {
+        if (!bookExists(bookId)) throw ContentMetadataException("Unknown book $bookId")
+        val current = bookSummary(bookId)!!.activeRevision
+        if (current != expectedRevision) return@transaction false
+        val revision = revisionRow(revisionId) ?: throw ContentMetadataException("Unknown revision $revisionId")
+        if (revision.bookId != bookId || revision.status != "committed") throw ContentMetadataException("Revision not publishable")
+        val structure = structureRow(structureId) ?: throw ContentMetadataException("Unknown structure $structureId")
+        if (structure.bookId != bookId || structure.revisionId != revisionId) {
+            throw ContentMetadataException("Structure and revision do not describe the same version")
         }
+        validateStoredRevision(revisionId, bookId, revision.length)
+        validateStoredStructure(structureId, revision.length)
+        db.update(
+            "books",
+            ContentValues().apply {
+                put("active_revision", revisionId)
+                put("active_structure", structureId)
+                put("import_state", "ready")
+                put("updated_at", System.currentTimeMillis())
+            },
+            "book_id=? AND COALESCE(active_revision,'')=?",
+            arrayOf(bookId, expectedRevision ?: ""),
+        ) == 1
     }
 
     fun readRoot(bookId: String): PublishedRoot? = transaction {
@@ -559,6 +571,142 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
                 )
             }
         }
+
+    override fun upsertImportDraft(draft: ImportDraftRecord): Boolean {
+        if (draft.draftId.isBlank() || draft.bookId.isBlank() || draft.sourceDigest.size != 32 ||
+            draft.sourceSize < 0L || draft.consumedBytes < 0L || draft.readableChars < 0L
+        ) {
+            throw ContentMetadataException("Invalid import draft ${draft.draftId}")
+        }
+        val values = ContentValues().apply {
+            put("draft_id", draft.draftId)
+            put("book_id", draft.bookId)
+            put("source_digest", draft.sourceDigest)
+            put("source_size", draft.sourceSize)
+            put("consumed_bytes", draft.consumedBytes)
+            put("readable_chars", draft.readableChars)
+            put("file_id", draft.fileId)
+            put("relative_path", draft.relativePath)
+            put("stage", draft.stage.dbValue)
+            put("updated_at", draft.updatedAt)
+        }
+        return runCatching {
+            db.insertWithOnConflict("import_drafts", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L
+        }.getOrElse { throw ContentMetadataException("Cannot persist import draft ${draft.draftId}: ${it.message}") }
+    }
+
+    override fun readImportDraft(draftId: String): ImportDraftRecord? =
+        db.rawQuery(
+            "SELECT draft_id,book_id,source_digest,source_size,consumed_bytes,readable_chars," +
+                "file_id,relative_path,stage,updated_at FROM import_drafts WHERE draft_id=?",
+            arrayOf(draftId),
+        ).use { c ->
+            if (!c.moveToFirst()) null else importDraftFromRow(c)
+        }
+
+    override fun listImportDrafts(bookId: String?): List<ImportDraftRecord> {
+        val query = "SELECT draft_id,book_id,source_digest,source_size,consumed_bytes,readable_chars," +
+            "file_id,relative_path,stage,updated_at FROM import_drafts"
+        val (sql, args) = if (bookId == null) {
+            "$query ORDER BY updated_at DESC, draft_id" to null
+        } else {
+            "$query WHERE book_id=? ORDER BY updated_at DESC, draft_id" to arrayOf(bookId)
+        }
+        return db.rawQuery(sql, args).use { c ->
+            buildList {
+                while (c.moveToNext()) add(importDraftFromRow(c))
+            }
+        }
+    }
+
+    override fun deleteImportDraft(draftId: String): Boolean =
+        db.delete("import_drafts", "draft_id=?", arrayOf(draftId)) > 0
+
+    private fun importDraftFromRow(c: Cursor): ImportDraftRecord = ImportDraftRecord(
+        draftId = c.getString(0),
+        bookId = c.getString(1),
+        sourceDigest = c.getBlob(2),
+        sourceSize = c.getLong(3),
+        consumedBytes = c.getLong(4),
+        readableChars = c.getLong(5),
+        fileId = c.getString(6),
+        relativePath = c.getString(7),
+        stage = importStageFromDb(c.getString(8)),
+        updatedAt = c.getLong(9),
+    )
+
+    /**
+     * I06 atomic import commit: file registration, revision, structure and CAS root switch
+     * share one SQLite transaction, so an interruption leaves either the old root or the
+     * complete new root. Callers must have fsynced and verified the referenced file first.
+     */
+    fun commitImportedBook(payload: ImportCommitPayload): Boolean {
+        if (payload.fileDigest.size != 32 || payload.sourceDigest.size != 32 || payload.rulesDigest.size != 32) {
+            throw ContentMetadataException("Invalid import digests")
+        }
+        if (payload.committedBytes < 0L || payload.length < 0L || payload.length > Int.MAX_VALUE.toLong() ||
+            payload.checksumStart < 0L || payload.checksumLength < 0L ||
+            payload.checksumStart > payload.committedBytes - payload.checksumLength
+        ) {
+            throw ContentMetadataException("Invalid import bounds")
+        }
+        if (payload.revisionId.isBlank() || payload.structureId.isBlank() || payload.fileId.isBlank()) {
+            throw ContentMetadataException("Invalid import ids")
+        }
+        return transaction {
+            val summary = bookSummary(payload.bookId) ?: throw ContentMetadataException("Unknown book ${payload.bookId}")
+            if (summary.activeRevision == payload.revisionId && summary.activeStructure == payload.structureId) {
+                return@transaction true
+            }
+            if (summary.activeRevision != payload.parentRevision) return@transaction false
+            val registered = registerFile(
+                ContentFileRegistration(
+                    fileId = payload.fileId,
+                    bookId = payload.bookId,
+                    relativePath = payload.relativePath,
+                    kind = "base",
+                    format = "utf16le",
+                    committedBytes = payload.committedBytes,
+                    checksumStart = payload.checksumStart,
+                    checksumLength = payload.checksumLength,
+                    digest = payload.fileDigest,
+                    status = "committed",
+                ),
+            )
+            if (!registered) throw ContentMetadataException("Import file registration failed")
+            val pieces = if (payload.length == 0L) {
+                emptyList()
+            } else {
+                listOf(ContentPieceSpec(0L, payload.fileId, 0L, payload.length.toInt()))
+            }
+            if (!publishRevision(payload.revisionId, payload.bookId, payload.parentRevision, payload.length, pieces)) {
+                throw ContentMetadataException("Import revision publish failed")
+            }
+            val chapters = if (payload.length == 0L) {
+                emptyList()
+            } else {
+                listOf(
+                    ChapterSpec(
+                        chapterId = "${payload.revisionId}-c1",
+                        start = 0L,
+                        end = payload.length,
+                        headingStart = 0L,
+                        headingEnd = minOf(1L, payload.length),
+                        title = payload.chapterTitle,
+                        kind = "body",
+                        ordinal = 0,
+                    ),
+                )
+            }
+            if (!publishStructure(payload.structureId, payload.bookId, payload.revisionId, payload.rulesDigest, chapters)) {
+                throw ContentMetadataException("Import structure publish failed")
+            }
+            if (!publishRoot(payload.bookId, payload.parentRevision, payload.revisionId, payload.structureId)) {
+                throw ContentMetadataException("Import root publish failed")
+            }
+            true
+        }
+    }
 
     /**
      * S05: persists only the revision-bound anchor. Never touches content files, structures
@@ -855,6 +1003,7 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
     }
 
     private inline fun <T> transaction(block: () -> T): T {
+        if (db.inTransaction()) return block()
         db.beginTransaction()
         try {
             val result = block()

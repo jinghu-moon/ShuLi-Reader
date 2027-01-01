@@ -169,6 +169,19 @@ internal object TextContentFiles {
     fun sha256(bytes: ByteArray): ByteArray =
         MessageDigest.getInstance("SHA-256").digest(bytes)
 
+    fun sha256File(file: File): ByteArray {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(1 shl 16)
+        file.inputStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest()
+    }
+
     fun write(
         file: File,
         text: String,
@@ -227,6 +240,97 @@ internal object TextContentFiles {
             out.fd.sync()
         }
         tmp.copyTo(file, overwrite = true)
+        tmp.delete()
+    }
+
+    /**
+     * I06 bounded streaming seal: [draftFile] is raw normalized UTF-16LE (no header). The
+     * final `.slb3` is built block by block using a fixed 32 KiB read buffer and only the
+     * per-block hash table stays in memory; the bytes are fsynced before callers may publish
+     * a database root referencing the file.
+     */
+    fun writeFromNormalizedFile(
+        draftFile: File,
+        file: File,
+        totalChars: Long,
+        sourceDigest: ByteArray,
+        blockChars: Int = DEFAULT_BLOCK_CHARS,
+    ) {
+        require(blockChars > 0) { "blockChars must be positive" }
+        require(sourceDigest.size == BLOCK_HASH_BYTES) { "sourceDigest must be SHA-256 (32 bytes)" }
+        require(totalChars >= 0L) { "totalChars must be non-negative" }
+        require(totalChars <= Long.MAX_VALUE / 2L) { "totalChars is too large" }
+        require(draftFile.length() == totalChars * 2L) {
+            "Draft length ${draftFile.length()} does not match $totalChars UTF-16 code units"
+        }
+        val blockCountLong = if (totalChars == 0L) 0L else (totalChars - 1L) / blockChars + 1L
+        require(blockCountLong <= (Int.MAX_VALUE / BLOCK_HASH_BYTES).toLong()) { "Too many blocks" }
+        val blockCount = blockCountLong.toInt()
+        val bodyStart = HEADER_BYTES.toLong() + blockCountLong * BLOCK_HASH_BYTES
+        val hashes = ByteArray(blockCount * BLOCK_HASH_BYTES)
+        val whole = MessageDigest.getInstance("SHA-256")
+
+        val header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put(HEADER_MAGIC)
+            putInt(FORMAT_VERSION)
+            putInt(HEADER_BYTES)
+            putInt(blockChars)
+            putLong(totalChars)
+            putInt(blockCount)
+            putLong(bodyStart)
+        }.array()
+        val crc = CRC32().apply { update(header, 0, HEADER_BYTES - 4) }.value.toInt()
+        ByteBuffer.wrap(header, HEADER_BYTES - 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(crc)
+
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, "${file.name}.tmp")
+        val buffer = ByteArray(blockChars * 2)
+        RandomAccessFile(tmp, "rw").use { out ->
+            out.setLength(0L)
+            out.write(header)
+            out.write(ByteArray(blockCount * BLOCK_HASH_BYTES))
+            draftFile.inputStream().use { input ->
+                var remaining = totalChars
+                var block = 0
+                while (remaining > 0L) {
+                    val chars = minOf(blockChars.toLong(), remaining).toInt()
+                    val bytes = chars * 2
+                    var read = 0
+                    while (read < bytes) {
+                        val n = input.read(buffer, read, bytes - read)
+                        if (n < 0) throw IOException("Draft body ended early at block $block")
+                        read += n
+                    }
+                    val blockDigest = MessageDigest.getInstance("SHA-256").apply {
+                        update(buffer, 0, bytes)
+                    }.digest()
+                    System.arraycopy(blockDigest, 0, hashes, block * BLOCK_HASH_BYTES, BLOCK_HASH_BYTES)
+                    whole.update(buffer, 0, bytes)
+                    out.write(buffer, 0, bytes)
+                    remaining -= chars
+                    block += 1
+                }
+            }
+            val bodyBytes = totalChars * 2L
+            val tail = ByteBuffer.allocate(TAIL_BYTES).order(ByteOrder.LITTLE_ENDIAN).apply {
+                put(TAIL_MAGIC)
+                putLong(totalChars)
+                putLong(bodyBytes)
+                put(whole.digest())
+                put(sourceDigest)
+            }.array()
+            out.seek(bodyStart + bodyBytes)
+            out.write(tail)
+            out.seek(HEADER_BYTES.toLong())
+            out.write(hashes)
+            out.fd.sync()
+        }
+        tmp.inputStream().use { input ->
+            FileOutputStream(file, false).use { output ->
+                input.copyTo(output)
+                output.fd.sync()
+            }
+        }
         tmp.delete()
     }
 
