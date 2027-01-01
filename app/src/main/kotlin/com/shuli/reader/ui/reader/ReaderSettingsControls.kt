@@ -561,6 +561,7 @@ internal fun SlimSlider(
     enabled: Boolean = true,
     onDragStart: () -> Unit = {},
     onDragEnd: () -> Unit = {},
+    onDragCancel: (() -> Unit)? = null,
     activeColor: Color? = null,
     inactiveColor: Color? = null,
     thumbColor: Color = Color.White,
@@ -604,7 +605,7 @@ internal fun SlimSlider(
                         onValueChange(mapXToValue(offset.x))
                     },
                     onDragEnd = onDragEnd,
-                    onDragCancel = onDragEnd,
+                    onDragCancel = { if (onDragCancel != null) onDragCancel() else onDragEnd() },
                 ) { change, _ ->
                     change.consume()
                     onValueChange(mapXToValue(change.position.x))

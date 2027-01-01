@@ -659,6 +659,148 @@ fun ReaderScreen(
 
     val loadedFile = chapterFile
 
+    val jumpHistory = remember(book.id) { ReaderJumpHistory() }
+    val jumpPreviewSession = remember(book.id) { JumpPreviewSession(jumpHistory) }
+    var seekPreview by remember(book.id) { mutableStateOf<ReaderJumpPreview?>(null) }
+    var jumpHistoryCount by remember(book.id) { mutableIntStateOf(0) }
+
+    fun jumpChapterTitle(cf: ChapterFile, chapter: Int): String =
+        runCatching { cf.title(chapter) }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: "第 ${chapter + 1} 章"
+
+    fun jumpContextSnippet(cf: ChapterFile, chapter: Int, offset: Int): String {
+        val from = (offset - 24).coerceAtLeast(0)
+        return runCatching { String(cf.readWindow(chapter, from, 96)) }.getOrNull()
+            ?.replace('\n', ' ')
+            ?.replace('\u3000', ' ')
+            ?.trim()
+            .orEmpty()
+    }
+
+    fun makeJumpTarget(cf: ChapterFile, chapter: Int, offset: Int): ReaderJumpTarget {
+        val safeChapter = chapter.coerceIn(0, (cf.chapterCount - 1).coerceAtLeast(0))
+        val length = runCatching { cf.chapterChars(safeChapter) }.getOrNull() ?: 0
+        val safeOffset = offset.coerceIn(0, (length - 1).coerceAtLeast(0))
+        return ReaderJumpTarget(
+            chapterIndex = safeChapter,
+            charOffset = safeOffset,
+            globalOffset = cf.chapterCharOffset(safeChapter) + safeOffset,
+            pageInChapter = null,
+            chapterTitle = jumpChapterTitle(cf, safeChapter),
+            context = jumpContextSnippet(cf, safeChapter, safeOffset),
+        )
+    }
+
+    fun currentJumpTarget(cf: ChapterFile): ReaderJumpTarget {
+        val chapter = progressChapter.intValue.coerceIn(0, (cf.chapterCount - 1).coerceAtLeast(0))
+        val offset = progressCharOffset.intValue.coerceAtLeast(0)
+        val length = runCatching { cf.chapterChars(chapter) }.getOrNull() ?: 0
+        val safeOffset = offset.coerceIn(0, (length - 1).coerceAtLeast(0))
+        return ReaderJumpTarget(
+            chapterIndex = chapter,
+            charOffset = safeOffset,
+            globalOffset = cf.chapterCharOffset(chapter) + safeOffset,
+            pageInChapter = currentChapterPageIndex.intValue,
+            chapterTitle = jumpChapterTitle(cf, chapter),
+            context = jumpContextSnippet(cf, chapter, safeOffset),
+        )
+    }
+
+    /** Re-resolve a stored source offset against the current chapter structure. */
+    fun resolveJumpTarget(cf: ChapterFile, old: ReaderJumpTarget): ReaderJumpTarget? {
+        val offsets = LongArray(cf.chapterCount) { cf.chapterCharOffset(it) }
+        val (chapter, local) = locateJumpOffset(offsets, old.globalOffset) ?: return null
+        val length = runCatching { cf.chapterChars(chapter) }.getOrNull() ?: return null
+        if (length <= 0) return null
+        val safeOffset = local.coerceIn(0, length - 1)
+        return ReaderJumpTarget(
+            chapterIndex = chapter,
+            charOffset = safeOffset,
+            globalOffset = cf.chapterCharOffset(chapter) + safeOffset,
+            pageInChapter = null,
+            chapterTitle = jumpChapterTitle(cf, chapter),
+            context = jumpContextSnippet(cf, chapter, safeOffset),
+        )
+    }
+
+    fun recordJump(cf: ChapterFile, target: ReaderJumpTarget): Boolean {
+        val changed = jumpHistory.record(
+            from = currentJumpTarget(cf),
+            to = target,
+            mode = JumpRatioMode.CharacterRatio,
+        )
+        jumpHistoryCount = jumpHistory.size
+        return changed
+    }
+
+    fun applyJumpTarget(target: ReaderJumpTarget) {
+        val chapter = target.chapterIndex.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
+        if (target.pageInChapter != null) {
+            navigator.jumpToChapterPage(chapter, target.pageInChapter)
+        } else {
+            navigator.jumpToChapterOffset(chapter, target.charOffset)
+        }
+    }
+
+    fun goBackJump() {
+        val cf = loadedFile ?: return
+        val target = jumpHistory.backTarget { old -> resolveJumpTarget(cf, old) }
+        jumpHistoryCount = jumpHistory.size
+        if (target != null) {
+            showMenu = false
+            applyJumpTarget(target)
+        } else {
+            toastMsg = "没有可返回的原位置"
+        }
+    }
+
+    fun buildSeekResolver(cf: ChapterFile): Pair<JumpRatioMode, (Double) -> ReaderJumpTarget?> {
+        val chapterCountAtStart = readyChapterCount.coerceIn(1, cf.chapterCount.coerceAtLeast(1))
+        val offsetsAtStart = LongArray(chapterCountAtStart) { cf.chapterCharOffset(it) }
+        val exact = bookPageCounts
+        if (settings.progressDisplayMode == ProgressDisplayMode.BookPagesAndPercent &&
+            exact != null && exact.totalPages > 0
+        ) {
+            // Snapshot page counts so chapters resolved during the drag cannot shift the target.
+            val snapshot = BookPageCounts(
+                exact.paginationHash,
+                IntArray(exact.chapterCount) { exact.chapterPages(it) },
+            )
+            val totalPages = snapshot.totalPages
+            val resolver: (Double) -> ReaderJumpTarget? = { ratio ->
+                val page = jumpPageForRatio(ratio, totalPages)
+                val (chapter, pageInChapter) = snapshot.locateGlobalPage(page)
+                val safeChapter = chapter.coerceIn(0, chapterCountAtStart - 1)
+                ReaderJumpTarget(
+                    chapterIndex = safeChapter,
+                    charOffset = 0,
+                    globalOffset = offsetsAtStart[safeChapter],
+                    pageInChapter = pageInChapter,
+                    chapterTitle = jumpChapterTitle(cf, safeChapter),
+                    context = "本章第 ${pageInChapter + 1} 页",
+                )
+            }
+            return JumpRatioMode.ExactBookPages to resolver
+        }
+        val totalCharsAtStart = totalChars
+        val resolver: (Double) -> ReaderJumpTarget? = { ratio ->
+            val global = jumpGlobalOffsetForRatio(ratio, totalCharsAtStart)
+            locateJumpOffset(offsetsAtStart, global)?.let { (chapter, local) ->
+                val length = runCatching { cf.chapterChars(chapter) }.getOrNull() ?: 0
+                val safeOffset = local.coerceIn(0, (length - 1).coerceAtLeast(0))
+                ReaderJumpTarget(
+                    chapterIndex = chapter,
+                    charOffset = safeOffset,
+                    globalOffset = global,
+                    pageInChapter = null,
+                    chapterTitle = jumpChapterTitle(cf, chapter),
+                    context = jumpContextSnippet(cf, chapter, safeOffset),
+                )
+            }
+        }
+        return JumpRatioMode.CharacterRatio to resolver
+    }
+
     Scaffold(containerColor = palette.background) { _ ->
         Box(
             modifier = Modifier
@@ -752,6 +894,7 @@ fun ReaderScreen(
                         initialSearchQuery = tocInitialSearch,
                         onSelect = { index ->
                             val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
+                            loadedFile?.let { cf -> recordJump(cf, makeJumpTarget(cf, target, 0)) }
                             progressChapter.intValue = target
                             progressCharOffset.intValue = 0
                             progressRatio.floatValue = ProgressMath.bookRatio(
@@ -763,6 +906,7 @@ fun ReaderScreen(
                         },
                         onSelectOffset = { chIdx, off ->
                             val target = chIdx.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
+                            loadedFile?.let { cf -> recordJump(cf, makeJumpTarget(cf, target, off.coerceAtLeast(0))) }
                             progressChapter.intValue = target
                             progressCharOffset.intValue = off.coerceAtLeast(0)
                             progressReady.value = true
@@ -1037,30 +1181,40 @@ fun ReaderScreen(
                     bookPageCounts = bookPageCounts,
                     estimatedBookPages = estimatedBookPages,
                     progressRatio = progressRatio.floatValue,
-                    onSeekRatio = { ratio ->
+                    seekPreview = seekPreview,
+                    canJumpBack = jumpHistoryCount > 0,
+                    onJumpBack = { goBackJump() },
+                    onSeekStart = { ratio ->
                         val cf = loadedFile ?: return@ReaderOverlayBottomBar
-                        if (settings.progressDisplayMode == ProgressDisplayMode.BookPagesAndPercent && bookPageCounts != null) {
-                            val bpc = bookPageCounts!!
-                            val targetGlobal = (ratio * bpc.totalPages).toInt().coerceIn(1, bpc.totalPages)
-                            val (chIdx, pIdx) = bpc.locateGlobalPage(targetGlobal)
-                            navigator.jumpToChapterPage(chIdx, pIdx)
-                        } else if (totalChars > 0L) {
-                            val targetGlobalOff = (ratio * totalChars).toLong().coerceIn(0L, totalChars - 1L)
-                            var lo = 0
-                            var hi = (readyChapterCount - 1).coerceAtLeast(0)
-                            while (lo < hi) {
-                                val mid = (lo + hi + 1) ushr 1
-                                if (cf.chapterCharOffset(mid) <= targetGlobalOff) lo = mid else hi = mid - 1
-                            }
-                            val localOff = (targetGlobalOff - cf.chapterCharOffset(lo)).toInt().coerceAtLeast(0)
-                            navigator.jumpToChapterOffset(lo, localOff)
+                        val (mode, resolver) = buildSeekResolver(cf)
+                        jumpPreviewSession.begin(mode, currentJumpTarget(cf), resolver)
+                        seekPreview = jumpPreviewSession.update(ratio.toDouble())
+                    },
+                    onSeekPreview = { ratio ->
+                        seekPreview = jumpPreviewSession.update(ratio.toDouble())
+                    },
+                    onSeekCancel = {
+                        jumpPreviewSession.cancel()
+                        seekPreview = null
+                    },
+                    onSeekRatio = { ratio ->
+                        val preview = jumpPreviewSession.commit(ratio.toDouble())
+                        seekPreview = null
+                        if (preview != null) {
+                            jumpHistoryCount = jumpHistory.size
+                            applyJumpTarget(preview.target)
                         }
                     },
                     onPrevChapter = {
-                        navigator.jumpToChapter((progressChapter.intValue - 1).coerceAtLeast(0))
+                        val targetIdx = (progressChapter.intValue - 1).coerceAtLeast(0)
+                        loadedFile?.let { cf -> recordJump(cf, makeJumpTarget(cf, targetIdx, 0)) }
+                        navigator.jumpToChapter(targetIdx)
                     },
                     onNextChapter = {
-                        navigator.jumpToChapter((progressChapter.intValue + 1).coerceAtMost((readyChapterCount - 1).coerceAtLeast(0)))
+                        val targetIdx = (progressChapter.intValue + 1)
+                            .coerceAtMost((readyChapterCount - 1).coerceAtLeast(0))
+                        loadedFile?.let { cf -> recordJump(cf, makeJumpTarget(cf, targetIdx, 0)) }
+                        navigator.jumpToChapter(targetIdx)
                     },
                     onOpenToc = { showToc = true },
                     onToggleNight = {

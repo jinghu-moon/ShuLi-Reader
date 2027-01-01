@@ -122,6 +122,27 @@ class ChapterFile private constructor(
         return out
     }
 
+    /**
+     * Bounded preview read: at most [length] UTF-16 code units from [charOffset] of chapter [i].
+     * Used by drag previews and other UI hints that must not materialize a whole long chapter.
+     */
+    fun readWindow(i: Int, charOffset: Int, length: Int): CharArray {
+        if (length <= 0) return CharArray(0)
+        val start: Long
+        val chapterLen: Int
+        lock.withLock {
+            check(i in 0 until count) { "章节 $i 还没有就绪（已就绪 $count 章）" }
+            start = starts[i]
+            chapterLen = lens[i]
+        }
+        val safeOffset = charOffset.coerceIn(0, chapterLen)
+        val safeLength = length.coerceAtMost(chapterLen - safeOffset)
+        if (safeLength <= 0) return CharArray(0)
+        val out = CharArray(safeLength)
+        readInto(start + safeOffset.toLong() * 2L, safeLength, out)
+        return out
+    }
+
     private fun readInto(start: Long, len: Int, dst: CharArray) {
         if (len == 0) return
         val byteLen = len * 2

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,10 +81,19 @@ internal fun ReaderOverlayBottomBar(
     onFontSizeStep: (Float) -> Unit,
     autoReadRunning: Boolean = false,
     onToggleAutoRead: () -> Unit = {},
+    seekPreview: ReaderJumpPreview? = null,
+    onSeekStart: (Float) -> Unit = {},
+    onSeekPreview: (Float) -> Unit = {},
+    onSeekCancel: () -> Unit = {},
+    canJumpBack: Boolean = false,
+    onJumpBack: () -> Unit = {},
 ) {
     var draggingSeek by remember { mutableStateOf(false) }
-    var draftRatio by remember(progressRatio) { mutableFloatStateOf(progressRatio) }
+    var draftRatio by remember { mutableFloatStateOf(progressRatio) }
     var showMorePanel by remember { mutableStateOf(false) }
+    LaunchedEffect(progressRatio, draggingSeek) {
+        if (!draggingSeek) draftRatio = progressRatio
+    }
 
     val activeRatio = if (draggingSeek) draftRatio else progressRatio
     val progressLabel = when (settings.progressDisplayMode) {
@@ -121,12 +131,40 @@ internal fun ReaderOverlayBottomBar(
                     .background(chromeBarColor.copy(alpha = 0.96f))
                     .padding(horizontal = 18.dp, vertical = 8.dp),
             ) {
-                Text(
-                    text = "全书进度 ${ProgressMath.formatPercent(draftRatio)}",
-                    style = MiuixTheme.textStyles.footnote1,
-                    fontWeight = FontWeight.Medium,
-                    color = palette.content,
-                )
+                Column {
+                    val shownRatio = seekPreview?.ratio ?: draftRatio.toDouble()
+                    val previewTitle = seekPreview?.target?.chapterTitle?.takeIf { it.isNotBlank() }
+                    val heading = buildString {
+                        append("全书进度 ")
+                        append(ProgressMath.formatPercent(shownRatio.toFloat()))
+                        if (previewTitle != null && seekPreview != null) {
+                            append(" · 第")
+                            append(seekPreview.target.chapterIndex + 1)
+                            append("章 ")
+                            append(previewTitle)
+                        }
+                    }
+                    Text(
+                        text = heading,
+                        style = MiuixTheme.textStyles.footnote1,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.content,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("reader-jump-preview"),
+                    )
+                    val previewContext = seekPreview?.target?.context
+                    if (!previewContext.isNullOrBlank()) {
+                        Text(
+                            text = previewContext,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = palette.secondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("reader-jump-preview-context"),
+                        )
+                    }
+                }
             }
         }
 
@@ -273,6 +311,27 @@ internal fun ReaderOverlayBottomBar(
                 }
             }
 
+            AnimatedVisibility(visible = canJumpBack) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "返回原句",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onJumpBack)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .testTag("reader-jump-back"),
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -298,12 +357,22 @@ internal fun ReaderOverlayBottomBar(
                     thumbColor = sliderThumb,
                     thumbBorderColor = sliderThumbBorder,
                     trackHeightDp = 3f,
-                    onDragStart = { draggingSeek = true },
+                    onDragStart = {
+                        draggingSeek = true
+                        onSeekStart(draftRatio)
+                    },
                     onDragEnd = {
                         draggingSeek = false
                         onSeekRatio(draftRatio)
                     },
-                    onValueChange = { draftRatio = it },
+                    onDragCancel = {
+                        draggingSeek = false
+                        onSeekCancel()
+                    },
+                    onValueChange = {
+                        draftRatio = it
+                        onSeekPreview(it)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 12.dp)
