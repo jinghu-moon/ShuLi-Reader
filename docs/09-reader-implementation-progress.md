@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：I02 坏字节和编码重选
 - **最后完成**：I01 单次打开和样本回放（JVM 2 项 + 真机 2 项通过）
-- **最后代码提交**：`13033d3663448638c09c7d88cf315cdeca797a53`（S06），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：I01 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06 已提交推送
+- **最后代码提交**：`f59fa29d72a90376eb49550f0e7b5b85e237c008`（I01），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -118,8 +118,9 @@
 
 ## I01 提交记录
 
-- 提交：待推送后登记
+- 提交：`f59fa29d72a90376eb49550f0e7b5b85e237c008`
 - 说明：`feat(import): 完成 I01 单次打开与探测字节回放`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/f59fa29d72a90376eb49550f0e7b5b85e237c008>
 - 证据：JVM `SingleOpenImportSourceTest` 2 项红转绿；真机 `SingleOpenImportSourceDeviceTest` 2 项红转绿（`build/acceptance/20270101T123950Z-device-SingleOpenImportSourceDeviceTest`）；旧版导出设备回归 `LegacyV2ExitDeviceTest` 2 项通过（`build/acceptance/20270101T123910Z-device-LegacyV2ExitDeviceTest`）；全量门禁 258 项、8 skip、0 fail（`build/acceptance/20270101T124007Z-normal`）
 
 ## 任务状态
@@ -182,7 +183,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- I01：`app/src/main/kotlin/com/shuli/reader/data/SingleOpenImportSource.kt`、修改 `app/src/main/kotlin/com/shuli/reader/data/BookRepository.kt`、修改 `app/src/main/kotlin/reader/layout/BookOpener.kt`、`app/src/test/kotlin/com/shuli/reader/data/SingleOpenImportSourceTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/SingleOpenImportSourceDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。I01 已提交推送；I02 尚未开始，下一轮先写 `decodeFailureIsNotEof` JVM+设备测试。
 
 ## 已完成实现
 
