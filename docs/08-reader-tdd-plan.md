@@ -209,7 +209,7 @@ python tools/check_reader.py --v3
 
 从 `BookStore`、`ChapterFileWriter`、`BookRepository`、`BookRepositoryStore` 进入。扩展 `BookStoreTest`、`BookStoreConcurrencyTest`，新增 `TextSnapshotContractTest` 和 `LibrarySqliteDeviceTest`。
 
-- [ ] **S01 范围读契约**　J · `boundedReadsDistinguishWaitAndEof` · 前置 N01、A04
+- [x] **S01 范围读契约**　J · `boundedReadsDistinguishWaitAndEof` · 前置 N01、A04
   - **红**　模拟只读半块、开放尾、已封存尾、非法下标、超限请求和乘加溢出。
   - **绿**　实现 TextSnapshot.readInto。正长度请求返回实际读取量，开放尾返回 0 等新快照，封存尾返回 -1，截断单独报错。
   - **重构与复验**　提取范围校验，游标只能按实读量前进。覆盖零长度请求、非零目标起点、只读一个码元和窗口跨界。

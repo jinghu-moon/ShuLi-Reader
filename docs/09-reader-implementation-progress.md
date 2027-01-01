@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：S01 范围读契约
-- **最后完成**：N07 同句换版式（J 6 项；真机 1 项通过）；阶段 1 任务级验收完成
+- **当前任务**：S02 连续正文与校验
+- **最后完成**：S01 范围读契约（J 7 项通过）
 - **最后代码提交**：`2fba04df4ffaa4d113f875ff75d4f57d3d606053`（N07/阶段 1），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 全部任务与验收已提交推送
+- **工作区**：S01 改动与 02/08/09 更新待提交；阶段 0–1 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -93,17 +93,18 @@
 | N05 可见位置持久化 | 已完成（J+D，v2 页首/段首锚点） | `ReaderProgressSession` 只推进已绘制可见锚点、后台/退出刷新最新快照、旧保存拒绝；`LocalBook.lastReadSeq` 持久化，`updateProgress` 序号校验；JVM `ReaderProgressSessionTest` 8 项通过；真机 `lastVisibleWinsAfterRestart` 1 项通过，归档 `build/acceptance/20270101T113151Z-device-ReaderProgressPersistenceDeviceTest`；JVM 全量 223 项、8 skip、0 fail（`build/acceptance/20270101T113219Z-normal`）；N04 设备回归通过（`build/acceptance/20270101T113300Z-device-ReaderJumpPreviewDeviceTest`） |
 | N06 阅读量与完成语义 | 已完成（J+D，v2） | `ReadingSessionLedger` 按可见源区间并集计字数、跳转缺口与回读不重复计；`LocalBook.isFinished` 显式完成标志并与百分比分离，分页越界/自动阅读末尾/元数据状态写入；`ChapterFile.markComplete` 通知封存；JVM `ReadingSessionLedgerTest` 8 项通过；真机 `jumpsDoNotInflateReading` 1 项通过，归档 `build/acceptance/20270101T114203Z-device-ReaderReadingAccountingDeviceTest`；JVM 全量 231 项、8 skip、0 fail（`build/acceptance/20270101T114243Z-normal`）；N05 设备回归通过（`build/acceptance/20270101T114317Z-device-ReaderProgressPersistenceDeviceTest`） |
 | N07 同句换版式 | 已完成（J+D，v2 页/段锚点组合） | `RelayoutFocusSession` 首次变更锁定焦点、900 ms burst 合并、旧 generation 拒绝与取消恢复；分页按冻结锚点 `pageOf`、滚动重定位焦点段落；JVM `RelayoutFocusSessionTest` 6 项通过；真机 `relayoutKeepsOriginalFocus` 1 项通过，归档 `build/acceptance/20270101T114701Z-device-ReaderRelayoutFocusDeviceTest`；JVM 全量 237 项、8 skip、0 fail（`build/acceptance/20270101T114939Z-normal`）；阶段 1 累计 10 个设备套件通过，A05 竞态修复后重跑归档 `build/acceptance/20270101T114915Z-device-ReaderDeviceSuiteTest` |
-| S01–Z04 | 未开始 | 阶段 1 任务级验收完成，进入阶段 2；S01 先写 `boundedReadsDistinguishWaitAndEof` 红灯测试 |
+| S01 范围读契约 | 已完成（J） | `TextSnapshot`/`TextRangeSource`/`BoundedTextSnapshot`/`TextSnapshotCursor`/`TextSnapshotTruncatedException`；开放尾 0、封存尾 -1、短读实量、溢出安全与截断异常；JVM `TextSnapshotContractTest` 7 项通过；JVM 全量 244 项、8 skip、0 fail（`build/acceptance/20270101T120230Z-normal`） |
+| S02–Z04 | 未开始 | 阶段 2 继续；S02 先写 `rangeReadRejectsCorruptedMiddle` 红灯测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**237 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T114939Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**244 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T120230Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 
-> 当前 237 项已包含 N01–N07 的 49 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 244 项已包含 N01–N07 的 49 项与 S01 的 7 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -122,7 +123,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。阶段 0–1 已提交推送；阶段 2 从 S01 范围读契约开始。
+- S01：`app/src/main/kotlin/reader/layout/TextSnapshot.kt`、`app/src/test/kotlin/reader/layout/TextSnapshotContractTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -139,6 +140,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - N05 进度：`ReaderProgressSession`、`LocalBook.lastReadSeq`/索引 JSON 持久化、`updateProgress` 版本化保存、ON_PAUSE/ON_STOP/onDispose 后台刷新
 - N06 阅读量：`ReadingSessionLedger` 可见源区间并集、`LocalBook.isFinished` 显式完成语义与书架/统计迁移、分页越界完成回调、`ChapterFile.markComplete` 封存通知、统计改记真实活跃时长与账本增量
 - N07 换版式：`RelayoutFocusSession`、版式设置 burst 与 900 ms 收束、分页冻结焦点 `pageOf`、滚动焦点段重定位；后台进度/完成写入对已清除库目录容错
+- S01 范围读：`TextSnapshot` 契约与 `BoundedTextSnapshot`/`TextSnapshotCursor`，为 S02 连续正文文件提供统一读取边界
 
 ## 尚未完成的重构
 
@@ -158,7 +160,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 先阅读 01/03/04/ADR 中与范围读取/存储相关章节，再为 S01 写 `boundedReadsDistinguishWaitAndEof` 红灯测试，按 08 推进阶段 2
+1. 为 S02 连续正文与校验写 `rangeReadRejectsCorruptedMiddle` 红灯测试，实现固定头/连续 UTF-16LE/尾部校验/封存长度并推进 S03–S06
 
 ## 重要架构决策
 
