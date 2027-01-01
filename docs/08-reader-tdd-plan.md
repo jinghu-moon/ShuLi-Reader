@@ -234,7 +234,7 @@ python tools/check_reader.py --v3
   - **绿**　分离正文、结构、显示和版式键。结构记录规则与标题源范围，位置持久化书、正文根、绝对偏移和亲和。
   - **重构与复验**　去掉按页码或章序保存的权威位置。校验旧保存晚到拒绝、正文摘要不变、跨章边界归属稳定。
 
-- [ ] **S06 书架与会话绑定**　D · `shelfReflectsCommittedVersionOnly` · 前置 S04、S05
+- [x] **S06 书架与会话绑定**　D · `shelfReflectsCommittedVersionOnly` · 前置 S04、S05
   - **红**　导入失败或正在建库时书架显示成功，切分组、锁定后旧会话仍能暴露内容。
   - **绿**　书架状态来自提交根或明确标记的进行中任务。绑定继续阅读、分类、排序、封面和权限状态。
   - **重构与复验**　复跑 ShelfCategoryTest、ShelfOrderMathTest、PrivacyLockStoreTest。验证退出阅读不取消已确认写入，锁定后不泄露预览与历史。

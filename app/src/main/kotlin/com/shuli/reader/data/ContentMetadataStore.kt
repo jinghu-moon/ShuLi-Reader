@@ -541,6 +541,25 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
 
     internal fun readBookSummary(bookId: String): BookSummary? = bookSummary(bookId)
 
+    /** S06: all book rows, used by the shelf binding to decide visibility from committed roots. */
+    fun listBookSummaries(): List<BookSummary> =
+        db.rawQuery(
+            "SELECT book_id,active_revision,active_structure,source_digest,import_state FROM books ORDER BY book_id",
+            null,
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    BookSummary(
+                        bookId = c.getString(0),
+                        activeRevision = if (c.isNull(1)) null else c.getString(1),
+                        activeStructure = if (c.isNull(2)) null else c.getString(2),
+                        sourceDigest = c.getBlob(3),
+                        importState = c.getString(4),
+                    ),
+                )
+            }
+        }
+
     /**
      * S05: persists only the revision-bound anchor. Never touches content files, structures
      * or chapters. Returns false for a stale revision or a non-increasing write sequence.

@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：S06 书架与会话绑定
-- **最后完成**：S05 版本和位置分离（J 2 项 + 真机 1 项通过）
+- **当前任务**：I01 单次打开和样本回放
+- **最后完成**：S06 书架与会话绑定（真机 1 项通过）
 - **最后代码提交**：`5a04a27071f01cbe2930fb5087943b2d02c047f1`（S05），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S05 已提交推送
+- **工作区**：S06 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S05 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -109,6 +109,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/5a04a27071f01cbe2930fb5087943b2d02c047f1>
 - 证据：JVM `ContentPositionTest` 2 项红转绿；真机 `ContentPositionDeviceTest.structuralChangeLeavesSourceUntouched` 1 项红转绿（`build/acceptance/20270101T122803Z-device-ContentPositionDeviceTest`）；全量门禁 256 项、8 skip、0 fail（`build/acceptance/20270101T122823Z-normal`）
 
+## S06 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(storage): 完成 S06 书架与会话绑定`
+- 证据：真机 `ShelfBindingDeviceTest.shelfReflectsCommittedVersionOnly` 1 项红转绿（`build/acceptance/20270101T123305Z-device-ShelfBindingDeviceTest`）；全量门禁 256 项、8 skip、0 fail（`build/acceptance/20270101T123336Z-normal`）；关联复跑 ShelfCategoryTest 5 项、ShelfOrderMathTest 9 项、PrivacyLockStoreTest 6 项通过
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -133,20 +139,22 @@
 | S03 元数据事务 | 已完成（D） | `ContentMetadataStore`：schema v2 全部核心表与索引、私有路径/文件已提交上界/片段与章节连续性校验、`publishRoot` 事务 CAS、`readRoot` 一致快照、v1→v2 迁移；真机 `ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`；负对照移除两级 CAS 后 `revisionRootPublishesOnce` 失败，恢复复验通过；JVM 250 项、8 skip、0 fail（`build/acceptance/20270101T121857Z-normal`） |
 | S04 租约和并发 | 已完成（J+D） | `SnapshotLeaseManager`：引用计数租约、LRU 只淘汰空闲、删除拒绝被租用句柄、释放/管理器关闭幂等、opener 异常无残留；`PerBookSerialGate` 同书串行、跨书并行；JVM `SnapshotLeaseManagerTest` 4 项通过；真机 `ContentLeaseDeviceTest.leasedReadersSurviveEviction` 通过（`build/acceptance/20270101T122204Z-device-ContentLeaseDeviceTest`）；JVM 全量 254 项、8 skip、0 fail（`build/acceptance/20270101T122228Z-normal`） |
 | S05 版本和位置分离 | 已完成（J+D） | `ContentReadingPosition`/`ContentBookmark`/`PositionWritePolicy` + `ContentMetadataStore` 位置书签 API：仅存 book+revision+绝对 UTF-16 偏移+affinity+writeSequence，不存页码/章序；只接受当前修订、严格递增序号与 CAS 更新，旧修订/迟到保存拒绝，越界抛错；书签按修订锚定、删书签只删关联；JVM `ContentPositionTest` 2 项、真机 `ContentPositionDeviceTest.structuralChangeLeavesSourceUntouched` 1 项红转绿（`build/acceptance/20270101T122803Z-device-ContentPositionDeviceTest`）；2 章改 4 章后 `.slb3` 字节/长度/SHA-256 不变，位置书签仍命中原句；JVM 全量 256 项、8 skip、0 fail（`build/acceptance/20270101T122823Z-normal`） |
-| S06–Z04 | 未开始 | 阶段 2 继续；S06 先写 `shelfReflectsCommittedVersionOnly` 设备测试，前置 S04、S05 |
+| S06 书架与会话绑定 | 已完成（D，v3 数据层绑定；UI 接入留阶段 6） | `ContentShelf`：`ShelfBookMetadata`/`ShelfImportTask`/`ShelfBookEntry`/`ShelfSnapshot`/`ShelfSession`/`ShelfSessionBinding`；仅由已提交根或显式任务产生行，失败/仅元数据书不显示为 Ready；绑定继续阅读（仅匹配活动修订的位置）、分组、排序、封面与锁定/隐藏组；锁定或切组/隐藏组/根变更使旧会话失效；真机 `ShelfBindingDeviceTest.shelfReflectsCommittedVersionOnly` 1 项红转绿（`build/acceptance/20270101T123305Z-device-ShelfBindingDeviceTest`）；关联复跑 ShelfCategoryTest 5 项、ShelfOrderMathTest 9 项、PrivacyLockStoreTest 6 项通过；JVM 全量 256 项、8 skip、0 fail（`build/acceptance/20270101T123336Z-normal`） |
+| I01–Z04 | 未开始 | 阶段 2 继续；I01 先写 `singleUseSourceReplaysProbeBytes` JVM+设备测试，前置 S01、A02 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**256 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T122823Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**256 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T123336Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
 - S04 新增真机证据：`ContentLeaseDeviceTest.leasedReadersSurviveEviction` 通过，归档 `build/acceptance/20270101T122204Z-device-ContentLeaseDeviceTest`
 - S05 新增真机证据：`ContentPositionDeviceTest.structuralChangeLeavesSourceUntouched` 通过，归档 `build/acceptance/20270101T122803Z-device-ContentPositionDeviceTest`
+- S06 新增真机证据：`ShelfBindingDeviceTest.shelfReflectsCommittedVersionOnly` 通过，归档 `build/acceptance/20270101T123305Z-device-ShelfBindingDeviceTest`
 
-> 当前 256 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项与 S05 的 2 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 256 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项与 S05 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -165,7 +173,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。S05 已提交推送；S06 尚未开始，下一轮先写 `shelfReflectsCommittedVersionOnly` 设备测试。
+- S06：`app/src/main/kotlin/com/shuli/reader/data/ContentShelf.kt`、修改 `app/src/main/kotlin/com/shuli/reader/data/ContentMetadataStore.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ShelfBindingDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -187,6 +195,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - S03 元数据：隔离的平台 SQLite `ContentMetadataStore`（v2 全核心表/索引、外键与 CHECK、短事务 CAS 根发布、一致性 `readRoot`、v1→v2 迁移）
 - S04 租约：`SnapshotLeaseManager` 引用计数租约、LRU 只淘汰空闲、删除拒绝被租用快照、幂等释放；`PerBookSerialGate` 按书串行写、跨书并行
 - S05 位置：`ContentReadingPosition`/`ContentBookmark` 与 `ContentMetadataStore.saveReadingPosition/readReadingPosition/addBookmark/readBookmark/listBookmarks/deleteBookmark`；正文/结构/位置分离，位置绑定修订与绝对 UTF-16 偏移及亲和，写序号严格递增与 CAS
+- S06 书架：`ContentShelf`/`ShelfSessionBinding` 仅从 `ContentMetadataStore` 已提交根或显式 `ShelfImportTask` 生成书架行，绑定续读位置、分组、排序、封面、置顶与锁定/隐藏分组；generation 使锁定/切组后的旧会话失效；`listBookSummaries` 提供书目行读取
 
 ## 尚未完成的重构
 
@@ -203,10 +212,11 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - N04/N05 的 v2 位置粒度为页首/段首：返回原句落在原页源偏移，像素级滚动位移与精确句锚点随阶段 3 行组视图和 N07 接入；真机进程强杀冷重开在阶段验收补验
 - N06 的 v2 完成入口为分页越界、自动阅读末尾、元数据弹窗状态；纵向视图手动滚到末尾尚不等同于“明确读完”，由元数据或自动阅读入口处理
 - 阶段 1 合并旅程按 N02–N07 任务级设备证据组合验收；单条连续端到端脚本、滚动同版式“误差 ≤1 行”留待阶段 3 新读端与 Z02 复跑收紧
+- S06 交付 v3 数据层书架/会话绑定，现有 v2 书架与阅读界面尚未接入该绑定；接入随阶段 6 R 组架构切换完成
 
 ## 下一步
 
-1. 为 S06「书架与会话绑定」写 `shelfReflectsCommittedVersionOnly` 设备测试，先核查当前书架数据源（`BookRepository`/索引 JSON 与 `ContentMetadataStore` 根）和会话暴露路径，再实现书架仅来自提交根或明确进行中任务并复跑 ShelfCategoryTest/ShelfOrderMathTest/PrivacyLockStoreTest
+1. 为 I01「单次打开和样本回放」写 `singleUseSourceReplaysProbeBytes` JVM+设备测试：内容提供方只允许打开一次、样本尾部截断 UTF-8/GB18030 字符时回放样本字节，读 I01 设计与现有导入扫描器后实现
 
 ## 重要架构决策
 
