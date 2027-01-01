@@ -1,0 +1,872 @@
+package com.shuli.reader.ui.reader
+
+import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shuli.reader.data.ChineseConversion
+import com.shuli.reader.data.CustomFontManager
+import com.shuli.reader.data.HeaderFooterMode
+import com.shuli.reader.data.LocalBook
+import com.shuli.reader.data.PageMode
+import com.shuli.reader.data.PageTurnSpeed
+import com.shuli.reader.data.PunctStyle
+import com.shuli.reader.data.ReaderSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import reader.layout.AndroidFontMetrics
+import reader.layout.BookPageCounts
+import reader.layout.ChapterFile
+import reader.layout.ChapterLayout
+import reader.layout.ChineseConverter
+import reader.layout.Layouters
+import reader.layout.PageMetrics
+import reader.layout.ParagraphLayouter
+import reader.layout.ProgressMath
+import reader.layout.TextLineRenderer
+import reader.layout.hitTestGlyphRange
+import reader.layout.readerPaint
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.abs
+
+private data class LayouterCacheKey(
+    val spec: TypographySpec,
+    val contentWidthPx: Float,
+    val bodySizePx: Float,
+)
+
+/**
+ * 整屏分页阅读（转场渲染已拆分至 `PagedTurnTransitions.kt`）：
+ * - `Layouters` 缓存键排除 `reloadToken`，编辑章节后不重复做字体探针；
+ * - 手势协程内通过 `rememberUpdatedState` 读取翻页速度、甩动阈值与上边距。
+ */
+@Composable
+fun PagedReader(
+    book: LocalBook,
+    chapterFile: ChapterFile,
+    readyChapterCount: Int,
+    totalChars: Long,
+    reloadToken: Int,
+    settings: ReaderSettings,
+    fontManager: CustomFontManager,
+    palette: ReaderPalette,
+    hfMeta: HeaderFooterMeta,
+    bookPageCounts: BookPageCounts?,
+    estimatedBookPages: Int,
+    initialChapter: Int,
+    initialCharOffset: Int,
+    contentPadding: PaddingValues,
+    progressChapter: MutableIntState,
+    progressCharOffset: MutableIntState,
+    progressRatio: MutableFloatState,
+    progressReady: MutableState<Boolean>,
+    currentChapterPageIndex: MutableIntState,
+    currentChapterPageCount: MutableIntState,
+    navigator: ReaderNavigator,
+    onPaginationSpecChanged: (hash: Int, metrics: PageMetrics, spec: TypographySpec, bodySizePx: Float, contentWidthPx: Float) -> Unit,
+    onChapterPageCountResolved: (chapterIndex: Int, actualPages: Int) -> Unit,
+    onLongPressChar: ((chapterIndex: Int, charOffset: Int) -> Unit)? = null,
+    activeSelection: ReaderTextSelection? = null,
+    onSelectionChange: (ReaderTextSelection?) -> Unit = {},
+    onSelectionReplace: (ReaderTextSelection) -> Unit = {},
+    onSelectionDelete: (ReaderTextSelection) -> Unit = {},
+    onSelectionFindSame: (ReaderTextSelection) -> Unit = {},
+    onSelectionCopy: (ReaderTextSelection) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val spec = remember(settings) { settings.toTypographySpec() }
+    val isVertical = settings.pageMode == PageMode.SlideVertical
+    val lineRenderer = remember { TextLineRenderer() }
+    val curlHolder = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) PaperCurlSupport.ShaderHolder() else null
+    }
+    var chapterBannerText by remember { mutableStateOf<String?>(null) }
+    var chapterBannerSeq by remember { mutableIntStateOf(0) }
+    var eInkFlashAlpha by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(chapterBannerSeq) {
+        if (chapterBannerSeq == 0) return@LaunchedEffect
+        delay(1200)
+        chapterBannerText = null
+    }
+
+    var chapterIndex by remember(book.id) { mutableIntStateOf(initialChapter.coerceAtLeast(0)) }
+    var anchorOffset by remember(book.id) { mutableIntStateOf(initialCharOffset.coerceAtLeast(0)) }
+    var pendingPageInChapter by remember(book.id) { mutableIntStateOf(-1) }
+
+    var currentSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
+    var prevSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
+    var nextSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
+    // 倒数第 2 页开始预读/预排下一章首页，但不提前换 nextSlot，避免跳过本章最后一页。
+    var prefetchedNextSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
+
+    val fraction = remember { Animatable(0f) }
+    val dragFraction = remember { mutableFloatStateOf(0f) }
+    val curlTouchY = remember { mutableFloatStateOf(0.72f) }
+    val isDragging = remember { mutableStateOf(false) }
+    val currentFrac: () -> Float = { if (isDragging.value) dragFraction.floatValue else fraction.value }
+    var animJob by remember { mutableStateOf<Job?>(null) }
+    var pendingCommitDir by remember { mutableIntStateOf(0) }
+    // 按 LayouterCacheKey（不含 reloadToken）复用字体探针结果，编辑章节后不再重复探针
+    val cachedLayouters = remember { arrayOfNulls<Pair<LayouterCacheKey, Layouters>>(1) }
+
+    val drawBodyPaint = remember(spec.fontSizeSp, spec.bodyFontId, spec.bodyFontWeight, density.density, density.fontScale) {
+        readerPaint(with(density) { spec.fontSizeSp.sp.toPx() }, spec.baseTypeface(fontManager))
+    }
+    val drawTitlePaint = remember(spec.titleFontSizeSp, spec.titleFontId, spec.titleFontWeight, density.density, density.fontScale) {
+        readerPaint(with(density) { spec.titleFontSizeSp.sp.toPx() }, spec.titleTypeface(fontManager))
+    }
+    val drawHeaderPaint = remember(settings.headerFontSizeSp, settings.headerFontId, settings.headerFontWeight, settings.headerLetterSpacingEm, density.density, density.fontScale) {
+        readerPaint(with(density) { settings.headerFontSizeSp.sp.toPx() }, fontManager.resolveTypeface(settings.headerFontId, settings.headerFontWeight)).also {
+            it.letterSpacing = settings.headerLetterSpacingEm
+        }
+    }
+    val drawFooterPaint = remember(settings.footerFontSizeSp, settings.footerFontId, settings.footerFontWeight, settings.footerLetterSpacingEm, density.density, density.fontScale) {
+        readerPaint(with(density) { settings.footerFontSizeSp.sp.toPx() }, fontManager.resolveTypeface(settings.footerFontId, settings.footerFontWeight)).also {
+            it.letterSpacing = settings.footerLetterSpacingEm
+        }
+    }
+    val bodyTextColor = settings.customTextColorArgb ?: palette.content.toArgb()
+    val titleTextColor = settings.titleTextColorArgb ?: palette.content.toArgb()
+    val headerBaseColor = settings.headerTextColorArgb ?: palette.content.toArgb()
+    val footerBaseColor = settings.footerTextColorArgb ?: palette.content.toArgb()
+    val headerTextColor = Color(headerBaseColor).copy(alpha = settings.headerAlpha).toArgb()
+    val footerTextColor = Color(footerBaseColor).copy(alpha = settings.footerAlpha).toArgb()
+    val headerDividerColor = Color(headerBaseColor).copy(alpha = 0.14f).toArgb()
+    val footerDividerColor = Color(footerBaseColor).copy(alpha = 0.14f).toArgb()
+
+    suspend fun loadChapter(targetChapter: Int, key: LayoutKey): ActiveChapter? = withContext(Dispatchers.IO) {
+        val ready = if (chapterFile.chapterCount > targetChapter) true else chapterFile.awaitChapter(targetChapter, 15_000)
+        if (!ready) return@withContext null
+
+        val rawChars = chapterFile.readChapter(targetChapter)
+        val chars = when (key.spec.chineseConversion) {
+            ChineseConversion.Off -> rawChars
+            ChineseConversion.ToSimplified -> ChineseConverter.convertChars(rawChars, toSimplified = true)
+            ChineseConversion.ToTraditional -> ChineseConverter.convertChars(rawChars, toSimplified = false)
+        }
+        val hasHeading = chapterFile.hasHeading(targetChapter)
+        val rawTitle = runCatching { chapterFile.title(targetChapter) }.getOrDefault("")
+        val title = when (key.spec.chineseConversion) {
+            ChineseConversion.Off -> rawTitle
+            ChineseConversion.ToSimplified -> ChineseConverter.convert(rawTitle, toSimplified = true)
+            ChineseConversion.ToTraditional -> ChineseConverter.convert(rawTitle, toSimplified = false)
+        }
+        val bodyLineHeightPx = key.bodySizePx * key.spec.lineHeight
+        val paragraphGapPx = key.bodySizePx * key.spec.paragraphSpacing
+        val titleSizePx = key.bodySizePx * (key.spec.titleFontSizeSp / key.spec.fontSizeSp)
+        val titleLineHeightPx = titleSizePx * key.spec.titleLineHeight
+        val titleSpacingAfterPx = titleSizePx * key.spec.titleSpacingAfterEm
+
+        val metrics = PageMetrics(
+            pageHeight = key.contentHeightPx,
+            lineHeight = bodyLineHeightPx,
+            paragraphSpacing = paragraphGapPx,
+            titleLineHeight = titleLineHeightPx,
+            titleSpacingAfter = titleSpacingAfterPx,
+            widowOrphanControl = key.spec.widowOrphanControl,
+        )
+        val layouterKey = LayouterCacheKey(key.spec, key.contentWidthPx, key.bodySizePx)
+        val layouters = cachedLayouters[0]?.takeIf { it.first == layouterKey }?.second ?: run {
+            val bodyPaint = readerPaint(key.bodySizePx, key.spec.baseTypeface(fontManager))
+            val titlePaint = readerPaint(titleSizePx, key.spec.titleTypeface(fontManager))
+            val centeredPunct = key.spec.punctStyle == PunctStyle.TraditionalCenter
+            val bodyMetrics = AndroidFontMetrics(bodyPaint, centeredPunct = centeredPunct)
+            val titleMetrics = AndroidFontMetrics(titlePaint, centeredPunct = centeredPunct)
+            Layouters(
+                body = ParagraphLayouter(key.spec.bodyLayoutConfig(key.bodySizePx, key.contentWidthPx), bodyMetrics),
+                title = ParagraphLayouter(key.spec.titleLayoutConfig(titleSizePx, key.contentWidthPx), titleMetrics),
+            ).also { cachedLayouters[0] = layouterKey to it }
+        }
+        val layout = ChapterLayout(
+            chapter = targetChapter,
+            text = chars,
+            metrics = metrics,
+            layouters = layouters,
+            hasTitle = hasHeading,
+        )
+        ActiveChapter(
+            chapterIndex = targetChapter,
+            chapterTitle = title,
+            layout = layout,
+            key = key,
+            bodyLineHeightPx = bodyLineHeightPx,
+            titleLineHeightPx = titleLineHeightPx,
+        )
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(contentPadding),
+    ) {
+        val horizontalPadding = spec.horizontalPaddingDp.dp
+        val headerReserve = spec.headerReserveDp.dp
+        val footerReserve = spec.footerReserveDp.dp
+        val bodyTopPad = spec.bodyPaddingTopDp.dp
+        val bodyBottomPad = spec.bodyPaddingBottomDp.dp
+        val contentWidthPx = with(density) { (maxWidth - horizontalPadding * 2).toPx() }
+        val contentHeightPx = with(density) {
+            (maxHeight - headerReserve - footerReserve - bodyTopPad - bodyBottomPad).toPx()
+        }
+        val bodySizePx = with(density) { spec.fontSizeSp.sp.toPx() }
+        val flingThresholdPxPerSec = with(density) { 550.dp.toPx() }
+
+        val layoutKey = remember(spec, contentWidthPx, contentHeightPx, bodySizePx, reloadToken) {
+            LayoutKey(spec, contentWidthPx, contentHeightPx, bodySizePx, reloadToken)
+        }
+
+        val pageHash = remember(layoutKey) { layoutKey.paginationHash() }
+        LaunchedEffect(pageHash, contentWidthPx, contentHeightPx, reloadToken) {
+            if (contentWidthPx <= 0f || contentHeightPx <= 0f) return@LaunchedEffect
+            val titleSizePx = bodySizePx * (spec.titleFontSizeSp / spec.fontSizeSp)
+            val metrics = PageMetrics(
+                pageHeight = contentHeightPx,
+                lineHeight = bodySizePx * spec.lineHeight,
+                paragraphSpacing = bodySizePx * spec.paragraphSpacing,
+                titleLineHeight = titleSizePx * spec.titleLineHeight,
+                titleSpacingAfter = titleSizePx * spec.titleSpacingAfterEm,
+                widowOrphanControl = spec.widowOrphanControl,
+            )
+            onPaginationSpecChanged(pageHash, metrics, spec, bodySizePx, contentWidthPx)
+        }
+
+        LaunchedEffect(book.id, chapterIndex, layoutKey) {
+            if (contentWidthPx <= 0f || contentHeightPx <= 0f) return@LaunchedEffect
+            val existing = currentSlot
+            if (existing != null &&
+                existing.chapter.chapterIndex == chapterIndex &&
+                existing.chapter.key == layoutKey &&
+                pendingPageInChapter < 0
+            ) {
+                return@LaunchedEffect
+            }
+
+            val maxKnown = (chapterFile.chapterCount - 1).coerceAtLeast(0)
+            val safeChapter = if (chapterFile.isComplete) chapterIndex.coerceIn(0, maxKnown) else chapterIndex.coerceAtLeast(0)
+            if (safeChapter != chapterIndex) {
+                chapterIndex = safeChapter
+                return@LaunchedEffect
+            }
+
+            val ch = loadChapter(safeChapter, layoutKey) ?: return@LaunchedEffect
+            val targetPage = withContext(Dispatchers.Default) {
+                when {
+                    pendingPageInChapter >= 0 -> pendingPageInChapter.coerceIn(0, (ch.layout.pageCount - 1).coerceAtLeast(0))
+                    anchorOffset == Int.MAX_VALUE -> (ch.layout.pageCount - 1).coerceAtLeast(0)
+                    else -> ch.layout.pageOf(anchorOffset)
+                }
+            }
+            pendingPageInChapter = -1
+            val pageObj = withContext(Dispatchers.Default) { ch.layout.page(targetPage) } ?: return@LaunchedEffect
+            if (anchorOffset == Int.MAX_VALUE) anchorOffset = pageObj.startOffset
+
+            fraction.snapTo(0f)
+            pendingCommitDir = 0
+            currentSlot = PageSlot(ch, targetPage, pageObj)
+            prevSlot = null
+            nextSlot = null
+
+            launch(Dispatchers.Default) {
+                ch.layout.complete()
+                onChapterPageCountResolved(ch.chapterIndex, ch.layout.pageCount)
+                if (currentSlot?.chapter === ch) {
+                    currentChapterPageCount.intValue = ch.layout.pageCount
+                }
+            }
+        }
+
+        LaunchedEffect(currentSlot, layoutKey, readyChapterCount, totalChars) {
+            val cur = currentSlot ?: return@LaunchedEffect
+            val ch = cur.chapter
+
+            val (nxtInChapter, nxtAfterNext) = withContext(Dispatchers.Default) {
+                val next = ch.layout.page(cur.pageIndex + 1)
+                val afterNext = if (next != null) ch.layout.page(cur.pageIndex + 2) else null
+                next to afterNext
+            }
+            val nearChapterEnd = shouldPrefetchNextChapter(
+                hasNextPageInChapter = nxtInChapter != null,
+                hasPageAfterNext = nxtAfterNext != null,
+            )
+            val isLastPageOfBook = ch.chapterIndex >= (readyChapterCount - 1) &&
+                chapterFile.isComplete &&
+                nxtInChapter == null
+
+            progressChapter.intValue = ch.chapterIndex
+            progressCharOffset.intValue = cur.page.startOffset
+            progressRatio.floatValue = ProgressMath.bookRatio(
+                chapterIndex = ch.chapterIndex,
+                pageIndex = cur.pageIndex,
+                endOffset = cur.page.endOffset,
+                chapterCharOffset = chapterFile.chapterCharOffset(ch.chapterIndex),
+                totalChars = totalChars,
+                isLastPageOfBook = isLastPageOfBook,
+            )
+            currentChapterPageIndex.intValue = cur.pageIndex
+            currentChapterPageCount.intValue = if (ch.layout.isComplete) {
+                ch.layout.pageCount
+            } else {
+                maxOf(ch.layout.computedPages, cur.pageIndex + 1)
+            }
+            progressReady.value = true
+
+            if (nextSlot == null || nextSlot?.chapter?.key != layoutKey) {
+                nextSlot = if (nxtInChapter != null) {
+                    PageSlot(ch, cur.pageIndex + 1, nxtInChapter)
+                } else if (ch.chapterIndex < readyChapterCount - 1) {
+                    val nextChIndex = ch.chapterIndex + 1
+                    val prefetched = prefetchedNextSlot?.takeIf {
+                        it.chapter.chapterIndex == nextChIndex &&
+                            it.chapter.key == layoutKey &&
+                            it.pageIndex == 0
+                    }
+                    if (prefetched != null) {
+                        prefetched
+                    } else {
+                        val nextCh = loadChapter(nextChIndex, layoutKey)
+                        val firstPage = nextCh?.let { withContext(Dispatchers.Default) { it.layout.page(0) } }
+                        if (nextCh != null && firstPage != null) {
+                            launch(Dispatchers.Default) {
+                                nextCh.layout.complete()
+                                onChapterPageCountResolved(nextCh.chapterIndex, nextCh.layout.pageCount)
+                            }
+                            PageSlot(nextCh, 0, firstPage)
+                        } else null
+                    }
+                } else {
+                    null
+                }
+            }
+
+            // 倒数第 2 页起静默预读并预排下一章第 0 页；本章最后一页仍正常显示，不会跳页。
+            val nextChapterAlreadyReady = nextSlot?.chapter?.chapterIndex == ch.chapterIndex + 1 &&
+                nextSlot?.chapter?.key == layoutKey
+            if (nearChapterEnd && ch.chapterIndex < readyChapterCount - 1 && !nextChapterAlreadyReady) {
+                val nextChIndex = ch.chapterIndex + 1
+                val cached = prefetchedNextSlot
+                val cacheReady = cached != null &&
+                    cached.chapter.chapterIndex == nextChIndex &&
+                    cached.chapter.key == layoutKey &&
+                    cached.pageIndex == 0
+                if (!cacheReady) {
+                    val nextCh = loadChapter(nextChIndex, layoutKey)
+                    val firstPage = nextCh?.let { withContext(Dispatchers.Default) { it.layout.page(0) } }
+                    if (nextCh != null && firstPage != null) {
+                        prefetchedNextSlot = PageSlot(nextCh, 0, firstPage)
+                        launch(Dispatchers.Default) {
+                            nextCh.layout.complete()
+                            onChapterPageCountResolved(nextCh.chapterIndex, nextCh.layout.pageCount)
+                        }
+                    }
+                }
+            }
+
+            if (prevSlot == null || prevSlot?.chapter?.key != layoutKey) {
+                prevSlot = if (cur.pageIndex > 0) {
+                    val prv = withContext(Dispatchers.Default) { ch.layout.page(cur.pageIndex - 1) }
+                    prv?.let { PageSlot(ch, cur.pageIndex - 1, it) }
+                } else if (ch.chapterIndex > 0) {
+                    val prevCh = loadChapter(ch.chapterIndex - 1, layoutKey)
+                    val lastIdx = prevCh?.let {
+                        withContext(Dispatchers.Default) { (it.layout.pageCount - 1).coerceAtLeast(0) }
+                    }
+                    val lastPage = if (prevCh != null && lastIdx != null) {
+                        withContext(Dispatchers.Default) { prevCh.layout.page(lastIdx) }
+                    } else null
+                    if (prevCh != null && lastIdx != null && lastPage != null) {
+                        onChapterPageCountResolved(prevCh.chapterIndex, lastIdx + 1)
+                        PageSlot(prevCh, lastIdx, lastPage)
+                    } else null
+                } else {
+                    null
+                }
+            }
+        }
+
+        val latestPageTurnSpeed by rememberUpdatedState(settings.pageTurnSpeed)
+        val latestFlingThreshold by rememberUpdatedState(flingThresholdPxPerSec)
+        val latestOnLongPressChar by rememberUpdatedState(onLongPressChar)
+        val latestActiveSelection by rememberUpdatedState(activeSelection)
+        val latestOnSelectionChange by rememberUpdatedState(onSelectionChange)
+        val latestHorizontalPadding by rememberUpdatedState(horizontalPadding)
+        val latestHeaderReserve by rememberUpdatedState(headerReserve)
+        val latestBodyTopPad by rememberUpdatedState(bodyTopPad)
+
+        suspend fun commitTurn(dir: Int) {
+            val target = if (dir == -1) nextSlot else prevSlot
+            val oldCur = currentSlot
+            if (target == null || oldCur == null) {
+                isDragging.value = false
+                fraction.snapTo(0f)
+                return
+            }
+            val crossedChapter = oldCur.chapter.chapterIndex != target.chapter.chapterIndex
+            if (dir == -1) {
+                prevSlot = oldCur
+                currentSlot = target
+                nextSlot = null
+            } else {
+                nextSlot = oldCur
+                currentSlot = target
+                prevSlot = null
+            }
+            chapterIndex = target.chapter.chapterIndex
+            anchorOffset = target.page.startOffset
+            isDragging.value = false
+            fraction.snapTo(0f)
+            if (crossedChapter) {
+                prefetchedNextSlot = null
+                val title = target.chapter.chapterTitle.ifBlank { "第 ${target.chapter.chapterIndex + 1} 章" }
+                chapterBannerText = "进入 $title"
+                chapterBannerSeq += 1
+            }
+            if (settings.pageMode == PageMode.Instant && settings.eInkFlash) {
+                eInkFlashAlpha = if (palette.isDark) 0.18f else 0.16f
+                delay(45)
+                eInkFlashAlpha = 0f
+            }
+        }
+
+        suspend fun flushPendingTurn() {
+            val dir = pendingCommitDir
+            if (dir != 0) {
+                pendingCommitDir = 0
+                commitTurn(dir)
+            }
+        }
+
+        fun animateTurn(dir: Int, isFling: Boolean, initialVelocityFractionPerSec: Float = 0f) {
+            val target = if (dir == -1) nextSlot else prevSlot
+            if (target == null) {
+                animJob?.cancel()
+                animJob = scope.launch {
+                    pendingCommitDir = 0
+                    val startVal = currentFrac()
+                    isDragging.value = false
+                    fraction.snapTo(startVal)
+                    fraction.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
+                        initialVelocity = initialVelocityFractionPerSec,
+                    )
+                }
+                return
+            }
+            if (settings.pageMode == PageMode.Instant) {
+                animJob?.cancel()
+                animJob = scope.launch {
+                    pendingCommitDir = 0
+                    commitTurn(dir)
+                }
+                return
+            }
+            val wasAnimating = animJob?.isActive == true
+            val isChainTap = wasAnimating && !isFling && abs(initialVelocityFractionPerSec) < 0.05f
+            val goal = dir.toFloat()
+            val prevJob = animJob
+            val startVal = currentFrac()
+            animJob = scope.launch {
+                prevJob?.cancel()
+                flushPendingTurn()
+                isDragging.value = false
+                fraction.snapTo(startVal)
+                val actualTarget = if (dir == -1) nextSlot else prevSlot
+                if (actualTarget == null) {
+                    fraction.animateTo(0f, spring(dampingRatio = 0.88f, stiffness = 420f))
+                    return@launch
+                }
+                pendingCommitDir = dir
+                val remaining = abs(goal - fraction.value)
+                val speedNow = latestPageTurnSpeed
+                val useSpringVelocity = isFling && abs(initialVelocityFractionPerSec) > 0.25f
+                if (useSpringVelocity) {
+                    val stiffness = when (speedNow) {
+                        PageTurnSpeed.Fast -> 420f
+                        PageTurnSpeed.Medium -> 290f
+                        PageTurnSpeed.Slow -> 200f
+                    }
+                    fraction.animateTo(
+                        targetValue = goal,
+                        animationSpec = spring(dampingRatio = 0.96f, stiffness = stiffness),
+                        initialVelocity = initialVelocityFractionPerSec,
+                    )
+                } else {
+                    val easing = if (isFling || abs(startVal) > 0.02f) PageTurnDragEasing else PageTurnEasing
+                    fraction.animateTo(
+                        targetValue = goal,
+                        animationSpec = tween(
+                            durationMillis = settleDurationMs(
+                                remainingFraction = remaining,
+                                isFling = isFling,
+                                speed = speedNow,
+                                isChainTap = isChainTap,
+                            ),
+                            easing = easing,
+                        ),
+                    )
+                }
+                pendingCommitDir = 0
+                commitTurn(dir)
+            }
+        }
+
+        SideEffect {
+            navigator.forward = {
+                curlTouchY.floatValue = navigator.nextTurnTouchY.coerceIn(0.08f, 0.92f)
+                animateTurn(-1, isFling = false)
+            }
+            navigator.backward = {
+                curlTouchY.floatValue = navigator.nextTurnTouchY.coerceIn(0.08f, 0.92f)
+                animateTurn(1, isFling = false)
+            }
+            navigator.jumpToChapter = { index ->
+                animJob?.cancel()
+                pendingCommitDir = 0
+                val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
+                currentSlot = null
+                prevSlot = null
+                nextSlot = null
+                prefetchedNextSlot = null
+                pendingPageInChapter = -1
+                anchorOffset = 0
+                chapterIndex = target
+                scope.launch { fraction.snapTo(0f) }
+            }
+            navigator.jumpToChapterOffset = { index, charOffset ->
+                animJob?.cancel()
+                pendingCommitDir = 0
+                val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
+                currentSlot = null
+                prevSlot = null
+                nextSlot = null
+                prefetchedNextSlot = null
+                pendingPageInChapter = -1
+                anchorOffset = charOffset.coerceAtLeast(0)
+                chapterIndex = target
+                scope.launch { fraction.snapTo(0f) }
+            }
+            navigator.jumpToChapterPage = { index, pageIdx ->
+                animJob?.cancel()
+                pendingCommitDir = 0
+                val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
+                currentSlot = null
+                prevSlot = null
+                nextSlot = null
+                prefetchedNextSlot = null
+                pendingPageInChapter = pageIdx.coerceAtLeast(0)
+                chapterIndex = target
+                scope.launch { fraction.snapTo(0f) }
+            }
+        }
+
+        val dragModifier = Modifier.pointerInput(settings.pageMode, isVertical) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                if (animJob?.isActive == true) {
+                    animJob?.cancel()
+                    if (pendingCommitDir != 0) {
+                        val dir = pendingCommitDir
+                        pendingCommitDir = 0
+                        scope.launch { commitTurn(dir) }
+                    }
+                }
+
+                val velocityTracker = VelocityTracker()
+                velocityTracker.addPosition(down.uptimeMillis, down.position)
+                if (size.height > 0) {
+                    curlTouchY.floatValue = (down.position.y / size.height).coerceIn(0.08f, 0.92f)
+                }
+                var totalPrimary = 0f
+                var totalCross = 0f
+                var dragging = false
+                var axisRejected = false
+                var lifted = false
+                var edgeHapticFired = false
+                val touchSlop = viewConfiguration.touchSlop
+                val edgeGuardPx = with(density) { 18.dp.toPx() }
+                val inSystemEdge = !isVertical && (down.position.x < edgeGuardPx || down.position.x > size.width - edgeGuardPx)
+
+                val longPressHandler = latestOnLongPressChar
+                if (longPressHandler != null) {
+                    val eventBeforeDrag = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull null
+                            if (!change.pressed) {
+                                lifted = true
+                                return@withTimeoutOrNull change
+                            }
+                            val pc = change.positionChange()
+                            val dPrimary = if (isVertical) pc.y else pc.x
+                            val dCross = if (isVertical) pc.x else pc.y
+                            totalPrimary += dPrimary
+                            totalCross += dCross
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
+                            val primaryAbs = abs(totalPrimary)
+                            val crossAbs = abs(totalCross)
+                            if (primaryAbs > touchSlop || crossAbs > touchSlop) {
+                                if (!inSystemEdge && isPrimaryAxisDrag(primaryAbs, crossAbs)) {
+                                    dragging = true
+                                    change.consume()
+                                } else {
+                                    axisRejected = true
+                                }
+                                return@withTimeoutOrNull change
+                            }
+                        }
+                    }
+                    if (lifted) return@awaitEachGesture
+                    if (eventBeforeDrag == null && !dragging) {
+                        val slot = currentSlot
+                        if (slot != null) {
+                            val localX = down.position.x - latestHorizontalPadding.toPx()
+                            val localY = down.position.y - (latestHeaderReserve.toPx() + latestBodyTopPad.toPx())
+                            val glyphRange = slot.page.hitTestGlyphRange(
+                                x = localX,
+                                y = localY,
+                                bodyLineHeightPx = slot.chapter.bodyLineHeightPx,
+                                titleLineHeightPx = slot.chapter.titleLineHeightPx,
+                            )
+                            if (glyphRange != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                latestOnSelectionChange(
+                                    ReaderTextSelection(
+                                        chapterIndex = slot.chapter.chapterIndex,
+                                        startOffset = glyphRange.first,
+                                        endOffset = glyphRange.second,
+                                    ),
+                                )
+                            } else {
+                                val charOff = slot.page.hitTestCharOffset(
+                                    x = localX,
+                                    y = localY,
+                                    bodyLineHeightPx = slot.chapter.bodyLineHeightPx,
+                                    titleLineHeightPx = slot.chapter.titleLineHeightPx,
+                                )
+                                longPressHandler(slot.chapter.chapterIndex, charOff)
+                            }
+                        }
+                        do {
+                            val ev = awaitPointerEvent()
+                            ev.changes.forEach { it.consume() }
+                        } while (ev.changes.any { it.pressed })
+                        return@awaitEachGesture
+                    }
+                }
+                if (axisRejected || inSystemEdge || latestActiveSelection != null) return@awaitEachGesture
+
+                val finished = drag(down.id) { change ->
+                    val pc = change.positionChange()
+                    val dPrimary = if (isVertical) pc.y else pc.x
+                    val dCross = if (isVertical) pc.x else pc.y
+                    totalPrimary += dPrimary
+                    totalCross += dCross
+                    if (!dragging) {
+                        val primaryAbs = abs(totalPrimary)
+                        val crossAbs = abs(totalCross)
+                        if (crossAbs > touchSlop && !isPrimaryAxisDrag(primaryAbs, crossAbs)) {
+                            axisRejected = true
+                            return@drag
+                        }
+                        if (primaryAbs > touchSlop) dragging = true
+                    }
+                    if (dragging) {
+                        change.consume()
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        if (size.height > 0) {
+                            curlTouchY.floatValue = (change.position.y / size.height).coerceIn(0.08f, 0.92f)
+                        }
+                        val span = (if (isVertical) size.height else size.width).toFloat().coerceAtLeast(1f)
+                        val raw = totalPrimary / span
+                        val hasTarget = if (raw < 0f) nextSlot != null else prevSlot != null
+                        if (!hasTarget && !edgeHapticFired && abs(raw) > 0.08f) {
+                            edgeHapticFired = true
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        val nextFrac = if (hasTarget) raw.coerceIn(-1f, 1f) else rubberBandFraction(raw)
+                        if (!isDragging.value) isDragging.value = true
+                        dragFraction.floatValue = nextFrac
+                    }
+                }
+
+                if (!dragging || axisRejected) return@awaitEachGesture
+
+                val velocity = velocityTracker.calculateVelocity()
+                val axisVelocity = if (isVertical) velocity.y else velocity.x
+                val span = (if (isVertical) size.height else size.width).toFloat().coerceAtLeast(1f)
+                val velFracPerSec = axisVelocity / span
+                val curFrac = if (isDragging.value) dragFraction.floatValue else fraction.value
+                val flingThreshold = latestFlingThreshold
+                val dir = if (!finished) 0 else settleDirection(curFrac, axisVelocity, flingThreshold)
+
+                if (dir != 0 && (if (dir == -1) nextSlot != null else prevSlot != null)) {
+                    val isFling = (dir == -1 && axisVelocity < -flingThreshold) ||
+                        (dir == 1 && axisVelocity > flingThreshold)
+                    animateTurn(dir, isFling = isFling, initialVelocityFractionPerSec = velFracPerSec)
+                } else {
+                    animJob?.cancel()
+                    animJob = scope.launch {
+                        pendingCommitDir = 0
+                        isDragging.value = false
+                        fraction.snapTo(curFrac)
+                        fraction.animateTo(
+                            targetValue = 0f,
+                            animationSpec = tween(
+                                durationMillis = settleDurationMs(abs(curFrac), isFling = false, speed = latestPageTurnSpeed),
+                                easing = PageTurnDragEasing,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .then(dragModifier),
+        ) {
+            val cur = currentSlot
+            if (cur == null) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "正在加载…",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = palette.secondary,
+                    )
+                }
+                return@Box
+            }
+
+            val showHf = when (settings.headerFooterMode) {
+                HeaderFooterMode.Always -> true
+                HeaderFooterMode.MenuOnly -> hfMeta.showMenu
+                HeaderFooterMode.Hidden -> false
+            }
+
+            val showNext by remember { derivedStateOf { currentFrac() < -0.0005f } }
+            val showPrev by remember { derivedStateOf { currentFrac() > 0.0005f } }
+            val effectiveMode = if (settings.pageMode == PageMode.PaperCurl &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || curlHolder == null)
+            ) {
+                PageMode.CoverHorizontal
+            } else {
+                settings.pageMode
+            }
+
+            PagedTurnContent(
+                effectiveMode = effectiveMode,
+                cur = cur,
+                prevSlot = prevSlot,
+                nextSlot = nextSlot,
+                showNext = showNext,
+                showPrev = showPrev,
+                currentFrac = currentFrac,
+                curlTouchY = { curlTouchY.floatValue },
+                curlHolder = curlHolder,
+                paperBackground = palette.background,
+                isDark = palette.isDark,
+                eInkFlashAlpha = eInkFlashAlpha,
+                drawSlot = { slot ->
+                    PageSlotView(
+                        slot = slot,
+                        chapterFile = chapterFile,
+                        totalChars = totalChars,
+                        readyChapterCount = readyChapterCount,
+                        bookPageCounts = bookPageCounts,
+                        estimatedBookPages = estimatedBookPages,
+                        settings = settings,
+                        hfMeta = hfMeta,
+                        showHeaderFooter = showHf,
+                        bodyPaint = drawBodyPaint,
+                        titlePaint = drawTitlePaint,
+                        headerPaint = drawHeaderPaint,
+                        footerPaint = drawFooterPaint,
+                        bodyTextColor = bodyTextColor,
+                        titleTextColor = titleTextColor,
+                        headerTextColor = headerTextColor,
+                        footerTextColor = footerTextColor,
+                        headerDividerColor = headerDividerColor,
+                        footerDividerColor = footerDividerColor,
+                        lineRenderer = lineRenderer,
+                        horizontalPadding = horizontalPadding,
+                        headerReserve = headerReserve,
+                        footerReserve = footerReserve,
+                        background = palette.background,
+                    )
+                },
+            )
+
+            ChapterTransitionBanner(
+                text = chapterBannerText,
+                isDark = palette.isDark,
+            )
+
+            val sel = activeSelection
+            if (sel != null) {
+                val hpPx = with(density) { horizontalPadding.toPx() }
+                val bodyTopPx = with(density) { (headerReserve + bodyTopPad).toPx() }
+                ReaderSelectionOverlay(
+                    selection = sel,
+                    slot = cur,
+                    horizontalPaddingPx = hpPx,
+                    bodyTopPx = bodyTopPx,
+                    bodyGlyphHeightPx = drawBodyPaint.textSize * 1.15f,
+                    titleGlyphHeightPx = drawTitlePaint.textSize * 1.15f,
+                    palette = palette,
+                    onSelectionChange = onSelectionChange,
+                    onDismiss = { onSelectionChange(null) },
+                    onReplace = { onSelectionReplace(sel) },
+                    onDelete = { onSelectionDelete(sel) },
+                    onFindSame = { onSelectionFindSame(sel) },
+                    onCopy = { onSelectionCopy(sel) },
+                )
+            }
+        }
+    }
+}
