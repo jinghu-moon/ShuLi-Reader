@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：S06 书架与会话绑定
 - **最后完成**：S05 版本和位置分离（J 2 项 + 真机 1 项通过）
-- **最后代码提交**：`11458ef116837285795ac01bd649751c18d27cb4`（S04），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：S05 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S04 已提交推送
+- **最后代码提交**：`5a04a27071f01cbe2930fb5087943b2d02c047f1`（S05），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S05 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -104,8 +104,9 @@
 
 ## S05 提交记录
 
-- 提交：待推送后登记
+- 提交：`5a04a27071f01cbe2930fb5087943b2d02c047f1`
 - 说明：`feat(storage): 完成 S05 版本与位置分离`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/5a04a27071f01cbe2930fb5087943b2d02c047f1>
 - 证据：JVM `ContentPositionTest` 2 项红转绿；真机 `ContentPositionDeviceTest.structuralChangeLeavesSourceUntouched` 1 项红转绿（`build/acceptance/20270101T122803Z-device-ContentPositionDeviceTest`）；全量门禁 256 项、8 skip、0 fail（`build/acceptance/20270101T122823Z-normal`）
 
 ## 任务状态
@@ -164,7 +165,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- S05：`app/src/main/kotlin/com/shuli/reader/data/ContentPosition.kt`、修改 `app/src/main/kotlin/com/shuli/reader/data/ContentMetadataStore.kt`、`app/src/test/kotlin/com/shuli/reader/data/ContentPositionTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ContentPositionDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。S05 已提交推送；S06 尚未开始，下一轮先写 `shelfReflectsCommittedVersionOnly` 设备测试。
 
 ## 已完成实现
 
