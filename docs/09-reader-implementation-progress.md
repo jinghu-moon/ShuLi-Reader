@@ -5,11 +5,18 @@
 
 ## 当前状态
 
-- **当前阶段**：阶段 0（基线与测试设施）
-- **当前任务**：阶段 0 验收通过，等待文档勾选、提交与推送
+- **当前阶段**：阶段 1（阅读导航与进度）
+- **当前任务**：N01 定义源坐标
 - **最后完成**：A08 旧版校对导出（JVM 4 项 + 真机 2 项通过）
-- **Git HEAD**：`fa07e0c00d297f1be716d12d09baa8a4e68d3f39`，与 `origin/main` 一致
-- **工作区**：阶段 0 改动尚未提交；详见下方“待提交改动”
+- **Git HEAD**：`9806377ac6ce57f39fcbdc48532d3c7ec8fcb075`，与 `origin/main` 一致
+- **工作区**：提交前阶段 0 工作区为干净状态；阶段 1 改动尚未开始
+
+## 阶段 0 提交记录
+
+- 提交：`9806377ac6ce57f39fcbdc48532d3c7ec8fcb075`
+- 说明：`test(reader): 完成阶段 0 回归基线与测试设施`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/9806377ac6ce57f39fcbdc48532d3c7ec8fcb075>
+- 交付：A01–A08 全部实现；46 项工具测试、188 项 JVM 普通门禁、8 项严格红灯、A05/A07/A08 真机测试均归档；A06 10 次/100 次基线归档并记录 30/500 缺口
 
 ## 任务状态
 
@@ -23,7 +30,7 @@
 | A06 建立首屏与翻页基线 | 已完成（10 次/100 次审计基线；30/500 复跑未完成，记为缺口） | `:benchmark` 模块、`ReadablePageContract`、`FirstReadableFrameProbe`、4 项 Macrobenchmark 与 `tools/run_benchmark.py`；归档 `build/acceptance/a06-benchmark-final2`。设备被其他应用前台占用后 30/500 复跑中止，未把该次记为通过；TTID/帧/探针口径见 02 §6.3 |
 | A07 注入并发与故障 | 已完成 | `FaultInjection.kt`、`OrderedFailureTest.kt`（5 项 JVM）、`OrderedFailureDeviceTest.kt`（真机 1 项）；JVM 5/5、设备 `OK (1 test)`，证据 `build/acceptance/a07-final-20270101T160402Z`、`build/acceptance/20270101T080039Z-device-OrderedFailureDeviceTest` |
 | A08 守住旧校对出口 | 已完成 | `LegacyV2Exit.kt` 4 项 JVM 通过；`LegacyV2Archive.kt` + `ProfilePage`/`BackupRestoreSheet` 旧版导出入口已接入；真机 2 项通过（`editedBookWithoutSourceCanExitV2`、`legacyLibraryArchiveIncludesCurrentTextAndManifest`），报告 `build/acceptance/20270101T090002Z-device-LegacyV2ExitDeviceTest`；SAF 目标选择为人工入口，未把 API/设备测试等同于人工操作 |
-| N01–Z04 | 未开始 | 阶段 0 完成后按 08 依赖顺序自动推进 |
+| N01–Z04 | 未开始 | 阶段 0 已提交；按 08 依赖顺序推进，首个任务 N01 |
 
 ## 当前基线（实际运行）
 
@@ -52,10 +59,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- 修改：`.gitignore`、`app/build.gradle.kts`、`gradle/libs.versions.toml`、`app/src/main/kotlin/com/shuli/reader/ui/App.kt`、`ProfilePage.kt`、`ProfileFeatureSheets.kt`、`PagedReader.kt`、`NovelInputTest.kt`、`tools/check_reader.py`、`docs/02/07/08/README`、`settings.gradle.kts`
-- 新增（测试基础设施）：`benchmark/**`、`app/src/androidTest/**`、`AnnotatedNovelAudit.kt`、`LegacyProjectionGoldenTest.kt`、`LegacyReference.kt`、`NovelBoundaryAnnotationTest.kt`、`ReadBudgetHarness.kt`、`ReadBudgetTest.kt`、`OrderedFailureTest.kt`、`FaultInjection.kt`、`app/src/test/resources/annotated/`、`tools/*` 中 A01/A04/A05/A06/A07 工具与测试
-- 新增（A08 旧版出口）：`LegacyV2Exit.kt`、`LegacyV2ExitTest.kt`、`LegacyV2Archive.kt`、`LegacyV2ExitDeviceTest.kt`
-- 新增文档：`AGENT_EXECUTION.md`、`docs/09-reader-implementation-progress.md`
+无。阶段 0 已提交；阶段 1 将从 N01 新建测试与生产代码，完成后单独提交。
 
 ## 已完成实现
 
@@ -82,7 +86,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 提交并推送阶段 0，随后自动开始 N01
+1. 在阶段 1 先写 N01 的红灯测试，再实现源坐标与 v2 适配，随后按依赖推进 N02–N07
 
 ## 重要架构决策
 
