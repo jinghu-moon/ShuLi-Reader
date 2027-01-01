@@ -5,11 +5,11 @@
 
 ## 当前状态
 
-- **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：提交阶段 2 并进入阶段 3 L01
-- **最后完成**：F05 配置与局部索引（JVM 1 项通过；含桌面性能/命中率证据）
-- **最后代码提交**：`051f5d16ce01b4a6074191dad7141592bffc95c2`（C05），已推送 `origin/main`；C06 起按新执行规则在阶段验收通过后统一提交
-- **工作区**：阶段 2 验收通过（JVM 288 项/8 skip/0 fail；12 个设备类 16 项通过），C06–C08、F01–F05 改动与 02/08/09 待提交；用户修改的 `AGENT_EXECUTION.md`、`docs/README.md` 与新增 `docs/agent-execution-rules.md` 保持不动
+- **当前阶段**：阶段 3（断行、装页、进度与阅读视图）
+- **当前任务**：L01 统一有效版心
+- **最后完成**：阶段 2 全部 25 项任务与验收（JVM 288 项、12 类真机 16 项通过）
+- **最后代码提交**：`ba6a899cda2f794a1eb730f44ee776b40e2cff28`（阶段 2），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：项目代码/测试/文档已提交；仅用户修改的 `AGENT_EXECUTION.md`、`docs/README.md` 与新增 `docs/agent-execution-rules.md` 保持不动
 
 ## 阶段 0 提交记录
 
@@ -251,6 +251,14 @@
 - 已知边界：Wi‑Fi HTTP 上传未单独启动；I02 按书编码选择仅在内存；I06 低存储用 IOException 注入；C06 结构草稿/导入事务只交付 v3 数据层；v3 读端/导入入口切换与 8 项 v3 历史验收转绿留阶段 6 及后续
 - 下一步：提交并推送阶段 2，核对远端后进入阶段 3 L01
 
+## 阶段 2 提交记录
+
+- 提交：`ba6a899cda2f794a1eb730f44ee776b40e2cff28`
+- 说明：`feat(storage): 完成阶段 2 正文范围导入目录与基础整理`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/ba6a899cda2f794a1eb730f44ee776b40e2cff28>
+- 范围：阶段 2 剩余任务 C06–C08、F01–F05 及阶段 2 验收文档（C01–C05 已在更早的任务级提交中推送）
+- 证据：JVM 288 项、8 项 v3 历史验收跳过、0 失败（`build/acceptance/20270101T233822Z-normal`）；阶段 2 累计真机 12 类 16 项通过（见阶段 2 验收记录）；文档链接 133 个通过
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -409,7 +417,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 提交并推送阶段 2（仅暂存阶段 2 代码/测试/文档，不包含用户的 `AGENT_EXECUTION.md`、`docs/README.md`、`docs/agent-execution-rules.md`），核对远端后进入阶段 3 L01 统一有效版心（前置 F05、A03）
+1. 阶段 3 L01 统一有效版心：写 `sharedLayoutInputsUsePixels` JVM+设备测试，统一 LayoutSession 工厂，按有效 px 解析正文/标题字号、宽高、字距、间距、页眉脚保留区和实际字体；对比预览、分页、滚动与计页的不可变输入，逐项翻转 06 §6.2 的键并记录受影响消费者（前置 F05、A03）
 
 ## 重要架构决策
 
