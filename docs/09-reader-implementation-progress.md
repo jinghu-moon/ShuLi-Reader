@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：I01 单次打开和样本回放
 - **最后完成**：S06 书架与会话绑定（真机 1 项通过）
-- **最后代码提交**：`5a04a27071f01cbe2930fb5087943b2d02c047f1`（S05），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：S06 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S05 已提交推送
+- **最后代码提交**：`13033d3663448638c09c7d88cf315cdeca797a53`（S06），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -111,8 +111,9 @@
 
 ## S06 提交记录
 
-- 提交：待推送后登记
+- 提交：`13033d3663448638c09c7d88cf315cdeca797a53`
 - 说明：`feat(storage): 完成 S06 书架与会话绑定`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/13033d3663448638c09c7d88cf315cdeca797a53>
 - 证据：真机 `ShelfBindingDeviceTest.shelfReflectsCommittedVersionOnly` 1 项红转绿（`build/acceptance/20270101T123305Z-device-ShelfBindingDeviceTest`）；全量门禁 256 项、8 skip、0 fail（`build/acceptance/20270101T123336Z-normal`）；关联复跑 ShelfCategoryTest 5 项、ShelfOrderMathTest 9 项、PrivacyLockStoreTest 6 项通过
 
 ## 任务状态
@@ -173,7 +174,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- S06：`app/src/main/kotlin/com/shuli/reader/data/ContentShelf.kt`、修改 `app/src/main/kotlin/com/shuli/reader/data/ContentMetadataStore.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ShelfBindingDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。S06 已提交推送；I01 尚未开始，下一轮先写 `singleUseSourceReplaysProbeBytes` JVM+设备测试。
 
 ## 已完成实现
 
