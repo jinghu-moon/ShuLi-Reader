@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：S02 连续正文与校验
 - **最后完成**：S01 范围读契约（J 7 项通过）
-- **最后代码提交**：`2fba04df4ffaa4d113f875ff75d4f57d3d606053`（N07/阶段 1），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：S01 改动与 02/08/09 更新待提交；阶段 0–1 已提交推送
+- **最后代码提交**：`93c97ad768601166f854577e6488cece2fbf9576`（S01），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -74,6 +74,13 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/2fba04df4ffaa4d113f875ff75d4f57d3d606053>
 - 证据：JVM `RelayoutFocusSessionTest` 6 项；全量门禁 237 项、8 skip、0 fail（`build/acceptance/20270101T114939Z-normal`）；真机 `relayoutKeepsOriginalFocus` 通过（`build/acceptance/20270101T114701Z-device-ReaderRelayoutFocusDeviceTest`）；阶段 1 累计 10 个设备套件通过，A05 竞态修复后通过（`build/acceptance/20270101T114915Z-device-ReaderDeviceSuiteTest`）
 
+## S01 提交记录
+
+- 提交：`93c97ad768601166f854577e6488cece2fbf9576`
+- 说明：`feat(storage): 完成 S01 范围读契约`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/93c97ad768601166f854577e6488cece2fbf9576>
+- 证据：JVM `TextSnapshotContractTest` 7 项；全量门禁 244 项、8 skip、0 fail（`build/acceptance/20270101T120230Z-normal`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -123,7 +130,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- S01：`app/src/main/kotlin/reader/layout/TextSnapshot.kt`、`app/src/test/kotlin/reader/layout/TextSnapshotContractTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。S01 已提交推送；S02 尚未开始，下一轮先写 `rangeReadRejectsCorruptedMiddle` 红灯测试。
 
 ## 已完成实现
 
