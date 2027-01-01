@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：S05 版本和位置分离
 - **最后完成**：S04 租约和并发（JVM 4 项 + 真机 1 项通过）
-- **最后代码提交**：`5a32f4a8937bdce988bc97202d7a9f65a6f075bc`（S03），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：S04 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S03 已提交推送
+- **最后代码提交**：`11458ef116837285795ac01bd649751c18d27cb4`（S04），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S04 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -97,8 +97,9 @@
 
 ## S04 提交记录
 
-- 提交：待推送后登记
+- 提交：`11458ef116837285795ac01bd649751c18d27cb4`
 - 说明：`feat(storage): 完成 S04 快照租约与并发门`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/11458ef116837285795ac01bd649751c18d27cb4>
 - 证据：JVM `SnapshotLeaseManagerTest` 4 项；真机 `ContentLeaseDeviceTest.leasedReadersSurviveEviction` 1 项（`build/acceptance/20270101T122204Z-device-ContentLeaseDeviceTest`）；全量门禁 254 项、8 skip、0 fail（`build/acceptance/20270101T122228Z-normal`）；负对照允许 LRU 淘汰被租用条目后 2 项 JVM 失败，恢复后通过
 
 ## 任务状态
@@ -155,7 +156,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- S04：`app/src/main/kotlin/reader/layout/SnapshotLeaseManager.kt`、`app/src/test/kotlin/reader/layout/SnapshotLeaseManagerTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ContentLeaseDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。S04 已提交推送；S05 尚未开始，下一轮先写 `structuralChangeLeavesSourceUntouched` JVM+设备测试。
 
 ## 已完成实现
 
