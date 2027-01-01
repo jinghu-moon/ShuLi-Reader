@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：I04 物理行增量事件
-- **最后完成**：I03 原文规范化边界（JVM 3 项通过）
+- **当前任务**：I05 稳定前缀交接
+- **最后完成**：I04 物理行增量事件（JVM 3 项通过；性能计数证据）
 - **最后代码提交**：`e9b760023e52ea12e4aad96db39c117ac3913b10`（I03），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I03 已提交推送
+- **工作区**：I04 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -137,6 +137,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/e9b760023e52ea12e4aad96db39c117ac3913b10>
 - 证据：JVM `OriginalTextNormalizerTest` 3 项红转绿；全量门禁 264 项、8 skip、0 fail（`build/acceptance/20270101T125133Z-normal`）；本任务 J 级，无新增真机项
 
+## I04 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(import): 完成 I04 物理行增量事件`
+- 证据：JVM `PhysicalLineScannerTest` 3 项红转绿（含 `oversizedLinesFlushBeforeNewline`）；4,000,000 码元两行超长文本实测 83 ms、978 个 ≤4096 片段；全量门禁 267 项、8 skip、0 fail（`build/acceptance/20270101T125433Z-normal`）；本任务 J+P，无新增真机项
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -165,13 +171,14 @@
 | I01 单次打开和样本回放 | 已完成（J+D） | `SingleOpenImportSource`：`ImportEncodingProbe`（BOM 优先、UTF‑16 无 BOM 启发式、UTF‑8 校验/GB18030 回退）+ `SingleUseTextSource` 单次打开 + `ProbedTextStream` 原字节回放与一次性解码 Reader；`BookRepository.import` 接入同一路径，`BookOpener.buildFromReader` 替代旧 `buildFromStream`；JVM `SingleOpenImportSourceTest` 2 项、真机 `SingleOpenImportSourceDeviceTest` 2 项（含 7 种编码、真实 `BookRepository.import` 4 种编码与 `importBatch` 批量导入）红转绿，归档 `build/acceptance/20270101T123950Z-device-SingleOpenImportSourceDeviceTest`；`LegacyV2ExitDeviceTest` 2 项回归通过（`build/acceptance/20270101T123910Z-device-LegacyV2ExitDeviceTest`）；JVM 全量 258 项、8 skip、0 fail（`build/acceptance/20270101T124007Z-normal`） |
 | I02 坏字节和编码重选 | 已完成（J+D，只读解码层） | `ImportDecodeSession`：`SourceDecodeSession` 区分块尾等待、EOF 截断（`TruncatedTail`）与流内坏字节（`MalformedBytes`），报告绝对字节偏移/数量/处理方式；非最终与最终批次主动保留尾部未完整前缀（UTF‑8 后缀、UTF‑16 代理对对齐、GB18030 序列扫描），坏字节起点候选探测兼容 JVM/Android 位置差异；`ImportEncodingCandidates` 低置信度候选片段与 BOM High 候选；`BookEncodingSelections` 按书重选并重试；JVM `ImportDecodeSessionTest` 3 项、真机 `ImportDecodeDeviceTest.decodeFailureIsNotEof` 1 项红转绿，归档 `build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`；JVM 全量 261 项、8 skip、0 fail（`build/acceptance/20270101T124915Z-normal`）；尚未接入写草稿/切根导入事务（I06） |
 | I03 原文规范化边界 | 已完成（J） | `OriginalTextNormalizer`：`SourceTextNormalizer` 只去文件头 BOM、CRLF/CR→LF 且跨块挂起 CR，保留缩进/空行/内部 BOM/连接符/组合音标/代理对；`sourceUtf16Length` 按原始 UTF‑16 码元、UTF‑16LE SHA‑256 流式摘要、`NormalizedOffsetMap` 绝对源偏移映射；JVM `OriginalTextNormalizerTest` 3 项红转绿（含 `originalTextKeepsJoinersAndWhitespace`、1/2/3/5/整段步长下文本/摘要/每个规范化偏移完全一致、仅文件头 BOM 删除）；JVM 全量 264 项、8 skip、0 fail（`build/acceptance/20270101T125133Z-normal`）；跨块搜索由 Q02 后续复验 |
-| I04–Z04 | 未开始 | 阶段 2 继续；I04 先写 `oversizedLinesFlushBeforeNewline` JVM+性能计数证据，前置 I03、A04 |
+| I04 物理行增量事件 | 已完成（J+P，桌面 JVM 计数证据） | `PhysicalLineScanner`：`LineStartedEvent`/`LineFragmentEvent`/`LineEndedEvent`、`WhitespaceEvidence`；固定 4096 码元片段与 64 码元标题证据，超长行/全空格行换行前冲刷；源区间、缩进、宽度、空白计数/范围、空白行与标题候选；JVM `PhysicalLineScannerTest` 3 项红转绿（含 `oversizedLinesFlushBeforeNewline`，2M 甲行/2M 空格行/2000 硬折行/标题截断与空白范围）；全量门禁 267 项、8 skip、0 fail（`build/acceptance/20270101T125433Z-normal`）；4,000,000 码元实测 83 ms、978 个片段；无新增真机项 |
+| I05–Z04 | 未开始 | 阶段 2 继续；I05 先写 `firstWindowDoesNotWaitForChapterEnd` JVM+设备测试，前置 I04、S04 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**264 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T125133Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**267 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T125433Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
@@ -181,7 +188,7 @@
 - I01 新增真机证据：`SingleOpenImportSourceDeviceTest` 2 项通过，归档 `build/acceptance/20270101T123950Z-device-SingleOpenImportSourceDeviceTest`；`LegacyV2ExitDeviceTest` 2 项回归通过，归档 `build/acceptance/20270101T123910Z-device-LegacyV2ExitDeviceTest`
 - I02 新增真机证据：`ImportDecodeDeviceTest.decodeFailureIsNotEof` 通过，归档 `build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`
 
-> 当前 264 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项与 I03 的 3 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 267 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项与 I04 的 3 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -200,7 +207,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。I03 已提交推送；I04 尚未开始，下一轮先写 `oversizedLinesFlushBeforeNewline` JVM+性能计数测试。
+- I04：`app/src/main/kotlin/com/shuli/reader/data/PhysicalLineScanner.kt`、`app/src/test/kotlin/com/shuli/reader/data/PhysicalLineScannerTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -226,6 +233,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - I01 导入来源：`SingleOpenImportSource` 探测/回放解码与 `BookRepository.import` 单次打开集成；BOM 优先、UTF‑16 无 BOM 启发式、UTF‑8/GB18030 回退；`BookOpener.buildFromReader` 直接消费回放 Reader
 - I02 解码诊断：`SourceDecodeSession` 块尾等待/EOF 截断/流内坏字节三态，`DecodeIssue` 绝对字节偏移/数量/处理，UTF‑8/UTF‑16/GB18030 尾部前缀保留与坏字节起点探测；低置信度候选片段与按书编码重选重试
 - I03 原文规范化：`SourceTextNormalizer` 仅去文件头 BOM、CRLF/CR→LF（跨块挂起 CR）、保留缩进/空行/内部 BOM/连接符/组合音标/代理对；UTF‑16 源计数、流式 UTF‑16LE SHA‑256 与规范化→源绝对偏移映射
+- I04 物理行事件：`PhysicalLineScanner` 有界 4096 码元片段、64 码元标题证据、固定源区间/宽度/空白计数与范围/空白行/标题候选，超长行与全空格行在换行前流出；桌面 JVM 4M 码元 83 ms、978 片段
 
 ## 尚未完成的重构
 
@@ -248,7 +256,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 为 I04「物理行增量事件」写 `oversizedLinesFlushBeforeNewline` JVM+性能计数测试：2M 无标点行、连续硬折行、超长全空格行须在换行前流出正文片段；开始/片段/结束事件携带固定源区间、缩进、宽度、空白与有限标题证据，取消整行扩容
+1. 为 I05「稳定前缀交接」写 `firstWindowDoesNotWaitForChapterEnd` JVM+设备测试：发布源字节、可读码元、已确认标题数、封存与错误状态，消费者收到前缀事件后换新快照，等待期间不自旋；覆盖首章最后一字未到、慢源、空书与 EOF，断言章尾/目录未到时首屏数据可用且先前确认内容不变
 
 ## 重要架构决策
 
