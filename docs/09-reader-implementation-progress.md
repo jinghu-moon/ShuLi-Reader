@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：S01 范围读契约
 - **最后完成**：N07 同句换版式（J 6 项；真机 1 项通过）；阶段 1 任务级验收完成
-- **最后代码提交**：`abf4739f1312294fbd91776fd0dddcb04e8a010e`（N06），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：N07/阶段 1 收尾改动与 02/08/09 更新待提交；阶段 0–1 任务均已提交
+- **最后代码提交**：`2fba04df4ffaa4d113f875ff75d4f57d3d606053`（N07/阶段 1），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 全部任务与验收已提交推送
 
 ## 阶段 0 提交记录
 
@@ -67,6 +67,13 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/abf4739f1312294fbd91776fd0dddcb04e8a010e>
 - 证据：JVM `ReadingSessionLedgerTest` 8 项；全量门禁 231 项、8 skip、0 fail（`build/acceptance/20270101T114243Z-normal`）；真机 `jumpsDoNotInflateReading` 通过（`build/acceptance/20270101T114203Z-device-ReaderReadingAccountingDeviceTest`）；N05 设备回归通过（`build/acceptance/20270101T114317Z-device-ReaderProgressPersistenceDeviceTest`）
 
+## N07 / 阶段 1 提交记录
+
+- 提交：`2fba04df4ffaa4d113f875ff75d4f57d3d606053`
+- 说明：`feat(reader): 完成 N07 同句换版式与阶段 1 验收`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/2fba04df4ffaa4d113f875ff75d4f57d3d606053>
+- 证据：JVM `RelayoutFocusSessionTest` 6 项；全量门禁 237 项、8 skip、0 fail（`build/acceptance/20270101T114939Z-normal`）；真机 `relayoutKeepsOriginalFocus` 通过（`build/acceptance/20270101T114701Z-device-ReaderRelayoutFocusDeviceTest`）；阶段 1 累计 10 个设备套件通过，A05 竞态修复后通过（`build/acceptance/20270101T114915Z-device-ReaderDeviceSuiteTest`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -115,7 +122,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- N07/阶段 1：`RelayoutFocusSession.kt`、`RelayoutFocusSessionTest.kt`、`ReaderScreen.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`、`BookRepository.kt`（后台写竞态）、`ReaderRelayoutFocusDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。阶段 0–1 已提交推送；阶段 2 从 S01 范围读契约开始。
 
 ## 已完成实现
 
