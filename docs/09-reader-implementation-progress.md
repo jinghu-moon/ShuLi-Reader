@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：I04 物理行增量事件
 - **最后完成**：I03 原文规范化边界（JVM 3 项通过）
-- **最后代码提交**：`6a3a713ba037a8888adc1485156d4388c4583a7b`（I02），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：I03 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I02 已提交推送
+- **最后代码提交**：`e9b760023e52ea12e4aad96db39c117ac3913b10`（I03），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -132,8 +132,9 @@
 
 ## I03 提交记录
 
-- 提交：待推送后登记
+- 提交：`e9b760023e52ea12e4aad96db39c117ac3913b10`
 - 说明：`feat(import): 完成 I03 原文规范化边界`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/e9b760023e52ea12e4aad96db39c117ac3913b10>
 - 证据：JVM `OriginalTextNormalizerTest` 3 项红转绿；全量门禁 264 项、8 skip、0 fail（`build/acceptance/20270101T125133Z-normal`）；本任务 J 级，无新增真机项
 
 ## 任务状态
@@ -199,7 +200,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- I03：`app/src/main/kotlin/com/shuli/reader/data/OriginalTextNormalizer.kt`、`app/src/test/kotlin/com/shuli/reader/data/OriginalTextNormalizerTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。I03 已提交推送；I04 尚未开始，下一轮先写 `oversizedLinesFlushBeforeNewline` JVM+性能计数测试。
 
 ## 已完成实现
 
