@@ -718,7 +718,9 @@ class BookRepository(context: Context) {
             val next = current.toMutableList()
             next[idx] = target.copy(isFinished = finished)
             _books.value = next
-            store.writeIndex(next)
+            // The library can be cleared while a deferred completion write is in flight;
+            // losing this cache write must never crash the app process.
+            runCatching { store.writeIndex(next) }
         }
     }
 
@@ -726,7 +728,7 @@ class BookRepository(context: Context) {
         stateMutex.withLock {
             if (!progressDirty) return
             progressDirty = false
-            store.writeIndex(_books.value)
+            runCatching { store.writeIndex(_books.value) }
         }
     }
 

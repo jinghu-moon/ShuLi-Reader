@@ -250,6 +250,19 @@ fun ReaderScreen(
     val progressSession = remember(book.id) {
         ReaderProgressSession(initialSequence = book.lastReadSeq)
     }
+    val relayoutFocusSession = remember(book.id) { RelayoutFocusSession() }
+    var relayoutFocus by remember(book.id) { mutableStateOf<RelayoutAnchor?>(null) }
+    var relayoutNonce by remember(book.id) { mutableIntStateOf(0) }
+
+    LaunchedEffect(relayoutNonce) {
+        if (relayoutNonce > 0) {
+            delay(900)
+            if (relayoutFocusSession.active) {
+                relayoutFocusSession.finish()
+                relayoutFocus = null
+            }
+        }
+    }
 
     fun flushVisibleProgress() {
         val snapshot = progressSession.snapshotForBackground() ?: return
@@ -523,6 +536,15 @@ fun ReaderScreen(
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     val applySettingsChange: (ReaderSettings) -> Unit = { next ->
+        val layoutChanged = next.pageMode != settings.pageMode ||
+            next.toTypographySpec() != settings.toTypographySpec()
+        if (layoutChanged && next != settings) {
+            val anchor = relayoutFocusSession.currentFocus
+                ?: RelayoutAnchor(progressChapter.intValue, progressCharOffset.intValue)
+            relayoutFocusSession.begin(anchor)
+            relayoutFocus = relayoutFocusSession.currentFocus
+            relayoutNonce += 1
+        }
         if (isBookScoped) {
             preferences.updateForBook(book.id) { next }
         } else {
@@ -991,6 +1013,7 @@ fun ReaderScreen(
                     progressRatio = progressRatio,
                     progressReady = progressReady,
                     navigator = navigator,
+                    focusAnchor = relayoutFocus,
                     autoReadActive = autoReadEffectivelyActive,
                     onAutoReadEndOfBook = {
                         isAutoReading = false
@@ -1035,6 +1058,7 @@ fun ReaderScreen(
                         }
                     },
                     chapterComplete = chapterFileComplete,
+                    focusAnchor = relayoutFocus,
                     appPaused = isAppPaused,
                     onPaginationSpecChanged = { hash, metrics, spec, bodySizePx, contentWidthPx ->
                         pageCountReq = PageCountRequest(hash, metrics, spec, bodySizePx, contentWidthPx)

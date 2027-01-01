@@ -5,11 +5,11 @@
 
 ## 当前状态
 
-- **当前阶段**：阶段 1（阅读导航与进度）
-- **当前任务**：N07 同句换版式
-- **最后完成**：N06 阅读量与完成语义（J 8 项；真机 1 项通过）
+- **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
+- **当前任务**：S01 范围读契约
+- **最后完成**：N07 同句换版式（J 6 项；真机 1 项通过）；阶段 1 任务级验收完成
 - **最后代码提交**：`abf4739f1312294fbd91776fd0dddcb04e8a010e`（N06），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0、N01、A06、N02、N03、N04、N05、N06 已提交推送
+- **工作区**：N07/阶段 1 收尾改动与 02/08/09 更新待提交；阶段 0–1 任务均已提交
 
 ## 阶段 0 提交记录
 
@@ -85,17 +85,18 @@
 | N04 跳转预览和回退 | 已完成（J+D） | `ReaderJumpHistory` + `JumpPreviewSession`；拖动锁定口径并冻结起点，预览不入栈不改正式进度，松手单次入栈，取消不入栈，返回按当前章界重新解析源偏移；JVM `ReaderJumpSessionTest` 11 项通过；真机 `previewDoesNotChangeHistory` 1 项通过，归档 `build/acceptance/20270101T112715Z-device-ReaderJumpPreviewDeviceTest`；JVM 全量 215 项、8 skip、0 fail（`build/acceptance/20270101T112649Z-normal`）；N03 设备回归通过（`build/acceptance/20270101T112615Z-device-ReaderPageTurnDeviceTest`） |
 | N05 可见位置持久化 | 已完成（J+D，v2 页首/段首锚点） | `ReaderProgressSession` 只推进已绘制可见锚点、后台/退出刷新最新快照、旧保存拒绝；`LocalBook.lastReadSeq` 持久化，`updateProgress` 序号校验；JVM `ReaderProgressSessionTest` 8 项通过；真机 `lastVisibleWinsAfterRestart` 1 项通过，归档 `build/acceptance/20270101T113151Z-device-ReaderProgressPersistenceDeviceTest`；JVM 全量 223 项、8 skip、0 fail（`build/acceptance/20270101T113219Z-normal`）；N04 设备回归通过（`build/acceptance/20270101T113300Z-device-ReaderJumpPreviewDeviceTest`） |
 | N06 阅读量与完成语义 | 已完成（J+D，v2） | `ReadingSessionLedger` 按可见源区间并集计字数、跳转缺口与回读不重复计；`LocalBook.isFinished` 显式完成标志并与百分比分离，分页越界/自动阅读末尾/元数据状态写入；`ChapterFile.markComplete` 通知封存；JVM `ReadingSessionLedgerTest` 8 项通过；真机 `jumpsDoNotInflateReading` 1 项通过，归档 `build/acceptance/20270101T114203Z-device-ReaderReadingAccountingDeviceTest`；JVM 全量 231 项、8 skip、0 fail（`build/acceptance/20270101T114243Z-normal`）；N05 设备回归通过（`build/acceptance/20270101T114317Z-device-ReaderProgressPersistenceDeviceTest`） |
-| N07–Z04 | 未开始 | 按 08 依赖顺序推进；N07 先写失败测试 |
+| N07 同句换版式 | 已完成（J+D，v2 页/段锚点组合） | `RelayoutFocusSession` 首次变更锁定焦点、900 ms burst 合并、旧 generation 拒绝与取消恢复；分页按冻结锚点 `pageOf`、滚动重定位焦点段落；JVM `RelayoutFocusSessionTest` 6 项通过；真机 `relayoutKeepsOriginalFocus` 1 项通过，归档 `build/acceptance/20270101T114701Z-device-ReaderRelayoutFocusDeviceTest`；JVM 全量 237 项、8 skip、0 fail（`build/acceptance/20270101T114939Z-normal`）；阶段 1 累计 10 个设备套件通过，A05 竞态修复后重跑归档 `build/acceptance/20270101T114915Z-device-ReaderDeviceSuiteTest` |
+| S01–Z04 | 未开始 | 阶段 1 任务级验收完成，进入阶段 2；S01 先写 `boundedReadsDistinguishWaitAndEof` 红灯测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**231 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T114243Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**237 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T114939Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
-- Android：`dc39c31d` 设备在线；`deviceSuiteActuallyRuns`（1 项）、`orderedFailuresAreObservable`（1 项）、A08 旧版导出 2 项、N02 分页/滚动导航各 1 项、N03 翻页与取消 1 项、N04 跳转预览回退 1 项、N05 进度持久化 1 项、N06 阅读量完成语义 1 项均通过
+- Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 
-> 当前 231 项已包含 N01/N02/N03/N04/N05/N06 的 43 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 237 项已包含 N01–N07 的 49 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -114,7 +115,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。N06 已提交推送；N07 尚未开始，下一轮先写 `relayoutKeepsOriginalFocus` 红灯测试。
+- N07/阶段 1：`RelayoutFocusSession.kt`、`RelayoutFocusSessionTest.kt`、`ReaderScreen.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`、`BookRepository.kt`（后台写竞态）、`ReaderRelayoutFocusDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -130,10 +131,11 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - N04 跳转：`ReaderJumpHistory`/`JumpPreviewSession`、滑条预览与取消回调、`ChapterFile.readWindow` 有界上下文预览、底部栏“返回原句”入口；TOC/书签/搜索/上一章/下一章/滑条跳转共用历史
 - N05 进度：`ReaderProgressSession`、`LocalBook.lastReadSeq`/索引 JSON 持久化、`updateProgress` 版本化保存、ON_PAUSE/ON_STOP/onDispose 后台刷新
 - N06 阅读量：`ReadingSessionLedger` 可见源区间并集、`LocalBook.isFinished` 显式完成语义与书架/统计迁移、分页越界完成回调、`ChapterFile.markComplete` 封存通知、统计改记真实活跃时长与账本增量
+- N07 换版式：`RelayoutFocusSession`、版式设置 burst 与 900 ms 收束、分页冻结焦点 `pageOf`、滚动焦点段重定位；后台进度/完成写入对已清除库目录容错
 
 ## 尚未完成的重构
 
-- N01–R04 首版 v3：源坐标、会话、范围读取、SQLite 元数据、Piece Table、目录、投影、流式排版/滚动、搜索/选区/朗读/导出、备份恢复
+- S01–R04 首版 v3：范围读取、SQLite 元数据、Piece Table、目录、投影、流式排版/滚动、搜索/选区/朗读/导出、备份恢复；阶段 1 已在 v2 读端完成
 - G/U/K/M/X/Y 后续主线与 Z 联合验收；当前均未开始，不得宣称完成
 
 ## 已知失败与阻塞
@@ -145,10 +147,11 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - A06 真书 500 次翻页只测当前 v2；v3 仍需按同一方法复测
 - N04/N05 的 v2 位置粒度为页首/段首：返回原句落在原页源偏移，像素级滚动位移与精确句锚点随阶段 3 行组视图和 N07 接入；真机进程强杀冷重开在阶段验收补验
 - N06 的 v2 完成入口为分页越界、自动阅读末尾、元数据弹窗状态；纵向视图手动滚到末尾尚不等同于“明确读完”，由元数据或自动阅读入口处理
+- 阶段 1 合并旅程按 N02–N07 任务级设备证据组合验收；单条连续端到端脚本、滚动同版式“误差 ≤1 行”留待阶段 3 新读端与 Z02 复跑收紧
 
 ## 下一步
 
-1. 为 N07「同句换版式」写 `relayoutKeepsOriginalFocus` 红灯测试，完成 JVM、真机与阶段 1 验收后进入阶段 2
+1. 先阅读 01/03/04/ADR 中与范围读取/存储相关章节，再为 S01 写 `boundedReadsDistinguishWaitAndEof` 红灯测试，按 08 推进阶段 2
 
 ## 重要架构决策
 

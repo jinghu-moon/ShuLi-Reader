@@ -99,7 +99,7 @@ private fun Page.devicePreview(limit: Int = 64): String {
  * - 手势协程内通过 `rememberUpdatedState` 读取翻页速度、甩动阈值与上边距。
  */
 @Composable
-fun PagedReader(
+internal fun PagedReader(
     book: LocalBook,
     chapterFile: ChapterFile,
     readyChapterCount: Int,
@@ -133,6 +133,7 @@ fun PagedReader(
     onSelectionCopy: (ReaderTextSelection) -> Unit = {},
     onBookFinished: () -> Unit = {},
     chapterComplete: Boolean = false,
+    focusAnchor: RelayoutAnchor? = null,
     appPaused: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -471,7 +472,7 @@ fun PagedReader(
             onPaginationSpecChanged(pageHash, metrics, spec, bodySizePx, contentWidthPx)
         }
 
-        LaunchedEffect(book.id, chapterIndex, layoutKey, navigationRequestId) {
+        LaunchedEffect(book.id, chapterIndex, layoutKey, navigationRequestId, focusAnchor) {
             val requestId = navigationRequestId
             if (contentWidthPx <= 0f || contentHeightPx <= 0f) return@LaunchedEffect
             val existing = currentSlot
@@ -493,13 +494,17 @@ fun PagedReader(
             // Only initial/absolute/layout loads reach this point: a relative turn already
             // committed keeps existing.chapter matching and returns above. Drop any old turn.
             abandonForAbsoluteJump()
+            val effectiveAnchor = focusAnchor
+                ?.takeIf { it.chapterIndex == safeChapter }
+                ?.charOffset
+                ?: anchorOffset
             val ch = loadChapter(safeChapter, layoutKey) ?: return@LaunchedEffect
             if (!navigationGate.isCurrent(requestId)) return@LaunchedEffect
             val targetPage = withContext(Dispatchers.Default) {
                 when {
                     pendingPageInChapter >= 0 -> pendingPageInChapter.coerceIn(0, (ch.layout.pageCount - 1).coerceAtLeast(0))
-                    anchorOffset == Int.MAX_VALUE -> (ch.layout.pageCount - 1).coerceAtLeast(0)
-                    else -> ch.layout.pageOf(anchorOffset)
+                    effectiveAnchor == Int.MAX_VALUE -> (ch.layout.pageCount - 1).coerceAtLeast(0)
+                    else -> ch.layout.pageOf(effectiveAnchor)
                 }
             }
             pendingPageInChapter = -1

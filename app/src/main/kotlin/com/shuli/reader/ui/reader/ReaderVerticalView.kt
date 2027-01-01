@@ -91,6 +91,7 @@ internal fun VerticalReader(
     progressRatio: MutableFloatState,
     progressReady: MutableState<Boolean>,
     navigator: ReaderNavigator,
+    focusAnchor: RelayoutAnchor? = null,
     autoReadActive: Boolean = false,
     onAutoReadEndOfBook: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -181,6 +182,16 @@ internal fun VerticalReader(
             )
             progressReady.value = true
         }
+    }
+
+    // N07: keep the original focus visible through a typography preview burst.
+    LaunchedEffect(focusAnchor, chapterIndex, restored, paraStarts, spec) {
+        val focus = focusAnchor ?: return@LaunchedEffect
+        if (!restored || focus.chapterIndex != chapterIndex || paraStarts.isEmpty()) return@LaunchedEffect
+        val chars = chapterText ?: return@LaunchedEffect
+        if (focus.charOffset !in chars.indices) return@LaunchedEffect
+        val pos = ChapterText.locate(chapterIndex, chars, focus.charOffset)
+        if (pos.paragraph > 0) listState.scrollToItem(pos.paragraph)
     }
 
     SideEffect {
