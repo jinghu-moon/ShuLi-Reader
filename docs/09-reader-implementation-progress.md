@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：C03 真实章节不按字数拆分
 - **最后完成**：C02 重复标题组（JVM 2 项通过）
-- **最后代码提交**：`29e491042432608f0da6e5d08e22e2d83cb408e8`（C01），已推送 `origin/main`；其后为 C02 待提交改动
-- **工作区**：C02 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01 已提交推送
+- **最后代码提交**：`ee40d51f2200e98512eb19a5d7fe533387b81f81`（C02），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C02 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -167,8 +167,9 @@
 
 ## C02 提交记录
 
-- 提交：待推送后登记
+- 提交：`ee40d51f2200e98512eb19a5d7fe533387b81f81`
 - 说明：`feat(toc): 完成 C02 重复标题组`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/ee40d51f2200e98512eb19a5d7fe533387b81f81>
 - 证据：JVM `ChapterGroupingTest` 2 项红转绿（`adjacentEquivalentHeadingsOnly` 等）；全量门禁 275 项、8 skip、0 fail（`build/acceptance/20270101T131346Z-normal`）；J 级无新增真机项
 
 ## 任务状态
@@ -241,7 +242,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- C02：`app/src/main/kotlin/com/shuli/reader/data/ChapterHeadingGrouping.kt`、`app/src/test/kotlin/com/shuli/reader/data/ChapterGroupingTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。C02 已提交推送；C03 尚未开始，下一轮先写 `recognizedLongChapterKeepsIdentity` JVM+性能计数测试。
 
 ## 已完成实现
 
