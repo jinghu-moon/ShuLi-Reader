@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：C05 同一份识别规格
-- **最后完成**：C04 无标题回退（JVM 2 项通过）
+- **当前任务**：C06 重分章与手工修正
+- **最后完成**：C05 同一份识别规格（JVM 2 项 + 真机 1 项通过）
 - **最后代码提交**：`c87a298f94470999d3325b2433ff13caead20759`（C04），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C04 已提交推送
+- **工作区**：C05 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01–C04 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -186,6 +186,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/c87a298f94470999d3325b2433ff13caead20759>
 - 证据：JVM `TocFallbackTest` 2 项红转绿（`noTocDecisionWaitsForSeal`、`fallbackSectionsPreferParagraphThenSentenceThenSafeGraphemeBoundary`）；全量门禁 279 项、8 skip、0 fail（`build/acceptance/20270101T132003Z-normal`）；J 级无新增真机项
 
+## C05 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(toc): 完成 C05 同一份识别规格`
+- 证据：JVM `SegmentationSpecTest` 2 项红转绿；真机 `SegmentationSpecDeviceTest.previewUsesAppliedSpec` 1 项通过（`build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`）；全量门禁 281 项、8 skip、0 fail（`build/acceptance/20270101T132336Z-normal`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -221,13 +227,14 @@
 | C02 重复标题组 | 已完成（J） | `ChapterHeadingGrouping`/`ChapterHeadingGrouper`：规范化标题键（全角数字/空白/前导零/分隔符/副标题标点）仅合并相邻、同卷、等价且前一标题无有效正文的标题，保留全部逻辑章与源范围，同卷同号未合并报冲突待复核，特殊标题独立；JVM `ChapterGroupingTest` 2 项红转绿（`adjacentEquivalentHeadingsOnly` 12→9 组；相邻 0001 合并、第 3 章异副标题冲突、第 5 章各有正文不合并、隔卷不冲突、链式合并且 ID 顺序不变）；实书第 10/11、93/94 行仅本地读取核对模式并以合成标题覆盖，未入库真实原文；JVM 全量 275 项、8 skip、0 fail（`build/acceptance/20270101T131346Z-normal`）；无新增真机项 |
 | C03 真实章节不按字数拆分 | 已完成（J+P，桌面 JVM 流式证据） | `ChapterSegmentation`/`LongChapterSegmenter`：标题行结束即 `ChapterOpened`（不等整章/封存），下一标题/finish 关闭；章范围/正文范围按绝对 UTF‑16 偏移无缝覆盖，长前言与无标题全文成前言章；>25k 仅 `suspectedMissingHeading` 不续章；稳定 ID `ch-N`；JVM `ChapterSegmentationTest` 2 项红转绿（10k/30k/500k/2M 单章 1 个身份；长前言+短长短 4 章按 1/17/4096/全文切块范围覆盖，首章提前开放，旧 v2 仍拆 30k 章；流式 13M+28.5M 码元单章保持 1 章，实测 302 ms）；JVM 全量 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；无新增真机项 |
 | C04 无标题回退 | 已完成（J） | `TocFallback`：发现标题优先、零命中未封存不决定、后半本标题覆盖按节请求并提示替换；封存零标题可按整篇或显式 10k 虚拟节；段落尾/句尾/安全字素边界切点，避免拆代理对/组合音标/ZWJ emoji；虚拟节 `virtual=true` 不导出、范围连续、原文长度不变；JVM `TocFallbackTest` 2 项红转绿，覆盖 35k 四节、60k 六节、段尾/句尾/emoji 优先级；JVM 全量 279 项、8 skip、0 fail（`build/acceptance/20270101T132003Z-normal`）；无新增真机项 |
-| C05–Z04 | 未开始 | 阶段 2 继续；C05 先写 `previewUsesAppliedSpec` JVM+设备测试，前置 C01、S05 |
+| C05 同一份识别规格 | 已完成（J+D） | `SegmentationSpec`/`SegmentationEngine`/`SegmentationSpecCodec`：初导/抽样/全文预览/应用/重开共用规格；默认整行、捕获组源范围映射、可选捕获回退、手动规则优先、非法正则/越界捕获/缺失规则拒绝、长度边界、digest 包含有效规则/选项使旧预览 stale、抽样 `completeScan=false` 不可应用；JVM `SegmentationSpecTest` 2 项与真机 `SegmentationSpecDeviceTest.previewUsesAppliedSpec` 1 项红转绿，归档 `build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`；JVM 全量 281 项、8 skip、0 fail（`build/acceptance/20270101T132336Z-normal`）；v2 旧入口隔离，接入切换留阶段 6 |
+| C06–Z04 | 未开始 | 阶段 2 继续；C06 先写 `staleStructureDraftCannotCommit` JVM+设备测试，前置 C03、C04、C05、S05 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**279 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T132003Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**281 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T132336Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
@@ -238,8 +245,9 @@
 - I02 新增真机证据：`ImportDecodeDeviceTest.decodeFailureIsNotEof` 通过，归档 `build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`
 - I05 新增真机证据：`StablePrefixImportDeviceTest.firstWindowDoesNotWaitForChapterEnd` 通过，归档 `build/acceptance/20270101T125732Z-device-StablePrefixImportDeviceTest`
 - I06 新增真机证据：`ImportTransactionDeviceTest` 2 项通过，归档 `build/acceptance/20270101T130259Z-device-ImportTransactionDeviceTest`；schema v3 后 S03/S05/S06 回归通过，归档 `build/acceptance/20270101T130323Z-device-ContentMetadataDeviceTest`、`build/acceptance/20270101T130326Z-device-ContentPositionDeviceTest`、`build/acceptance/20270101T130328Z-device-ShelfBindingDeviceTest`
+- C05 新增真机证据：`SegmentationSpecDeviceTest.previewUsesAppliedSpec` 通过，归档 `build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`
 
-> 当前 279 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项、C03 的 2 项与 C04 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 281 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项、C03 的 2 项、C04 的 2 项与 C05 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -258,7 +266,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。C04 已提交推送；C05 尚未开始，下一轮先写 `previewUsesAppliedSpec` JVM+设备测试。
+- C05：`app/src/main/kotlin/com/shuli/reader/data/SegmentationSpec.kt`、`app/src/test/kotlin/com/shuli/reader/data/SegmentationSpecTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/SegmentationSpecDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -291,6 +299,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - C02 重复标题：`ChapterHeadingGrouper` 规范化标题键、仅相邻无正文等价合并、保留全部逻辑章/源范围、同卷同号未合并冲突待复核
 - C03 逻辑章分段：`LongChapterSegmenter` 标题行即开章/下一标题或 finish 关闭、源偏移无缝覆盖、长章仅疑似漏章、稳定 ID；旧 v2 续章隔离
 - C04 无标题回退：`NoTocFallback` 等待封存、标题优先、整篇/显式 10k 虚拟节、段尾→句尾→安全字素切点、虚拟节不导出与替换提示
+- C05 识别规格：`SegmentationSpec`/`SegmentationEngine` 统一预览与应用（默认整行、捕获组、手动规则、非法输入拒绝、抽样不可提交、规则/选项 digest stale）；`SegmentationSpecCodec` 重开
 
 ## 尚未完成的重构
 
@@ -315,7 +324,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 为 C05「同一份识别规格」写 `previewUsesAppliedSpec` JVM+设备测试：初导、抽样、全文预览、应用和重开共用 `SegmentationSpec`，默认整行与显式捕获组一致提取；手动规则优先、非法正则/长度边界/匹配范围/规则变化/无效捕获均覆盖；抽样只报扫描范围不能提交为全文
+1. 为 C06「重分章与手工修正」写 `staleStructureDraftCannotCommit` JVM+设备测试：预览后改正文再提交或移动章界使历史书签/修订错位须失败；只提交同源同规则完整草稿；支持忽略、拆分、合并、改目录名和撤销，沿用未变 ID 并记录拆并映射；同一事务切结构、原摘要/换行不动，覆盖返回/取消/旧草稿/冷重开且读者仍在原句
 
 ## 重要架构决策
 
