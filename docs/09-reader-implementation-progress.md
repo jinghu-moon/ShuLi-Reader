@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：C01 容忍编号空白
 - **最后完成**：I06 取消、重试与封存（JVM 2 项 + 真机 2 项通过）
-- **最后代码提交**：`25fa0e301cac5bb3eed48f66a22dc638c1b5f775`（I05），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：I06 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I05 已提交推送
+- **最后代码提交**：`13f72cf46859c593e7064c6ca1258ae998d14226`（I06），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -153,8 +153,9 @@
 
 ## I06 提交记录
 
-- 提交：待推送后登记
+- 提交：`13f72cf46859c593e7064c6ca1258ae998d14226`
 - 说明：`feat(import): 完成 I06 取消重试与封存`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/13f72cf46859c593e7064c6ca1258ae998d14226>
 - 证据：JVM `ContentImportTransactionTest` 2 项通过（四故障点 + 取消/来源变化重建；负对照切根故障后移导致 `interruptedImportPreservesActiveRoot` 失败后恢复）；真机 `ImportTransactionDeviceTest` 2 项通过（`build/acceptance/20270101T130259Z-device-ImportTransactionDeviceTest`）；schema v3 后 S03/S05/S06 真机回归 3/1/1 项通过（`build/acceptance/20270101T130323Z-device-ContentMetadataDeviceTest`、`...130326Z-device-ContentPositionDeviceTest`、`...130328Z-device-ShelfBindingDeviceTest`）；全量门禁 272 项、8 skip、0 fail（`build/acceptance/20270101T130353Z-normal`）
 
 ## 任务状态
@@ -225,7 +226,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- I06：`app/src/main/kotlin/com/shuli/reader/data/ContentImportTransaction.kt`、修改 `app/src/main/kotlin/com/shuli/reader/data/ContentMetadataStore.kt`、修改 `app/src/main/kotlin/reader/layout/TextContentFile.kt`、`app/src/test/kotlin/com/shuli/reader/data/ContentImportTransactionTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ImportTransactionDeviceTest.kt`、修改 `app/src/androidTest/kotlin/com/shuli/reader/device/ContentMetadataDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。I06 已提交推送；C01 尚未开始，下一轮先写 `chapterNumberSpacesStayOnOneLine` JVM 测试。
 
 ## 已完成实现
 
