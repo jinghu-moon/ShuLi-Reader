@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 1（阅读导航与进度）
 - **当前任务**：N06 阅读量与完成语义
 - **最后完成**：N05 可见位置持久化（J 8 项；真机 1 项通过）
-- **最后代码提交**：`9f687b0dcb7345551f103ee06099dfa44f960042`（N04），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：N05 改动与 02/08/09 更新待提交；阶段 0、N01、A06、N02、N03、N04 已提交推送
+- **最后代码提交**：`426de4b418e562679ec5ed08a2e8c57df6a56c13`（N05），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0、N01、A06、N02、N03、N04、N05 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -52,6 +52,13 @@
 - 说明：`feat(reader): 完成 N04 跳转预览与回退历史`
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/9f687b0dcb7345551f103ee06099dfa44f960042>
 - 证据：JVM `ReaderJumpSessionTest` 11 项；全量门禁 215 项、8 skip、0 fail（`build/acceptance/20270101T112649Z-normal`）；真机 `previewDoesNotChangeHistory` 通过（`build/acceptance/20270101T112715Z-device-ReaderJumpPreviewDeviceTest`）；N03 翻页设备回归通过（`build/acceptance/20270101T112615Z-device-ReaderPageTurnDeviceTest`）
+
+## N05 提交记录
+
+- 提交：`426de4b418e562679ec5ed08a2e8c57df6a56c13`
+- 说明：`feat(reader): 完成 N05 可见位置持久化与旧保存保护`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/426de4b418e562679ec5ed08a2e8c57df6a56c13>
+- 证据：JVM `ReaderProgressSessionTest` 8 项；全量门禁 223 项、8 skip、0 fail（`build/acceptance/20270101T113219Z-normal`）；真机 `lastVisibleWinsAfterRestart` 通过（`build/acceptance/20270101T113151Z-device-ReaderProgressPersistenceDeviceTest`）；N04 设备回归通过（`build/acceptance/20270101T113300Z-device-ReaderJumpPreviewDeviceTest`）
 
 ## 任务状态
 
@@ -99,7 +106,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- N05：`ReaderProgressSession.kt`、`ReaderProgressSessionTest.kt`、`Library.kt`、`BookRepositoryStore.kt`、`BookRepository.kt`、`ReaderScreen.kt`、`ReaderProgressPersistenceDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。N05 已提交推送；N06 尚未开始，下一轮先写 `jumpsDoNotInflateReading` 红灯测试。
 
 ## 已完成实现
 
