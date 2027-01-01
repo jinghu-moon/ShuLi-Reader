@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -213,6 +214,7 @@ internal fun ReaderOverlayBottomBar(
                             color = palette.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("reader-progress-label"),
                         )
                     }
                     Row(
@@ -302,7 +304,10 @@ internal fun ReaderOverlayBottomBar(
                         onSeekRatio(draftRatio)
                     },
                     onValueChange = { draftRatio = it },
-                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp)
+                        .testTag("reader-progress-slider"),
                 )
                 Text(
                     text = "下一章",

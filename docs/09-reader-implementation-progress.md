@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 1（阅读导航与进度）
-- **当前任务**：N02 同章绝对跳转
-- **最后完成**：A06 真实书 30 次首屏测量 + 500 次真实翻页提交（严格审计通过）
-- **Git HEAD**：`f1a1ba761e798e65901da4dedb68d0d59572a5d8`，与 `origin/main` 一致
-- **工作区**：A06 基准/文档收尾与 N02 导航门改动未提交
+- **当前任务**：N03 翻页与取消
+- **最后完成**：N02 同章绝对跳转（J 3 项；分页/滚动真机各 1 项通过）
+- **Git HEAD**：`a9e747a1de11f669cc7a390e88c356a10dc86e6b`，与 `origin/main` 一致
+- **工作区**：N02 改动与 02/08/09 更新待提交
 
 ## 阶段 0 提交记录
 
@@ -25,6 +25,13 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/ab27a4d59c80f2efee9d4725badae08d348a6eff>
 - 证据：`SourceAnchorTest` 4 项；完整 JVM 门禁 192 项、8 skip、0 fail，归档 `build/acceptance/20270101T090652Z-normal`
 
+## A06 基准提交记录
+
+- 提交：`a9e747a1de11f669cc7a390e88c356a10dc86e6b`
+- 说明：`test(reader): 完成 A06 真书 30 次与 500 次翻页基准`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/a9e747a1de11f669cc7a390e88c356a10dc86e6b>
+- 证据：真书 30 次首屏测量归档 `build/acceptance/a06-benchmark-full-real2`；500 次真实翻页提交 `PageCommitCount=500`，归档 `build/acceptance/a06-pageturn-500-commits`
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -38,18 +45,18 @@
 | A07 注入并发与故障 | 已完成 | `FaultInjection.kt`、`OrderedFailureTest.kt`（5 项 JVM）、`OrderedFailureDeviceTest.kt`（真机 1 项）；JVM 5/5、设备 `OK (1 test)`，证据 `build/acceptance/a07-final-20270101T160402Z`、`build/acceptance/20270101T080039Z-device-OrderedFailureDeviceTest` |
 | A08 守住旧校对出口 | 已完成 | `LegacyV2Exit.kt` 4 项 JVM 通过；`LegacyV2Archive.kt` + `ProfilePage`/`BackupRestoreSheet` 旧版导出入口已接入；真机 2 项通过（`editedBookWithoutSourceCanExitV2`、`legacyLibraryArchiveIncludesCurrentTextAndManifest`），报告 `build/acceptance/20270101T090002Z-device-LegacyV2ExitDeviceTest`；SAF 目标选择为人工入口，未把 API/设备测试等同于人工操作 |
 | N01 定义源坐标 | 已完成（J） | `SourcePosition.kt`：`TextAnchor`、左闭右开 `SourceRange`、`AnchorAffinity`、`ChapterSpan`/`SourceAnchorIndex`（Long 偏移 + 二分定位）；`SourceAnchorTest` 4 项红绿，覆盖重分章、空章、末界、超 Int 与非法输入 |
-| N02 同章绝对跳转 | 进行中 | `ReaderNavigationGate` 单调请求号 + `PagedReader`/`ReaderVerticalView` 旧请求丢弃；JVM `ReaderNavigationTest` 3 项通过；设备/D 测试与文档勾选待补 |
-| N03–Z04 | 未开始 | 按 08 依赖顺序推进；N03 前先写失败测试 |
+| N02 同章绝对跳转 | 已完成（J+D） | `ReaderNavigationGate` 单调请求号；`PagedReader`/`ReaderVerticalView` 旧请求丢弃，发布页数缓存前校验当前请求；JVM `ReaderNavigationTest` 3 项通过；分页真机 `latestSameChapterRequestWins`、滚动真机 `latestSameChapterRequestWinsInVerticalReader` 各 1 项通过，归档 `build/acceptance/20270101T110347Z-device-ReaderNavigationDeviceTest`、`20270101T110413Z-device-ReaderNavigationVerticalDeviceTest` |
+| N03–Z04 | 未开始 | 按 08 依赖顺序推进；N03 先写失败测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**192 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T090652Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**195 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T110431Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
-- Android：`dc39c31d` 设备在线；`deviceSuiteActuallyRuns`（1 项）、`orderedFailuresAreObservable`（1 项）、A08 旧版导出 2 项均通过
+- Android：`dc39c31d` 设备在线；`deviceSuiteActuallyRuns`（1 项）、`orderedFailuresAreObservable`（1 项）、A08 旧版导出 2 项、N02 分页/滚动导航各 1 项均通过
 
-> 188 项包含 A07 的 5 项与 A08 的 4 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 195 项已包含 N01/N02 的 7 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -68,8 +75,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- A06：`tools/run_benchmark.py`、`tools/test_run_benchmark.py`、`benchmark/.../ReaderStartupBenchmarkTest.kt`、`docs/02`、`docs/09`
-- N02：`ReaderNavigationGate.kt`、`ReaderNavigationTest.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`
+- N02：`ReaderNavigationGate.kt`、`ReaderNavigationTest.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`、`ReaderOverlayBar.kt`、`ReaderNavigationDeviceTest.kt`、`ReaderNavigationVerticalDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -80,6 +86,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - 目录标注审计、旧投影/断行黄金参考、读取预算与限定堆子进程探针
 - 旧版导出：清点编辑/无源书、导出校对文本、ZIP 归档、报告修订/书签/快照等未随 TXT 携带的元数据，并接入「备份与恢复」弹窗
 - A06 基准：`benchmark` 模块、4 项 Macrobenchmark、可读页面契约、基准运行器与报告审计；v2 首屏/翻页基线见 02 §6.3
+- N02 导航：请求号门、分页/滚动加载与页数回调校验当前请求；设备测试专用 `beforeChapterLoad` 延迟钩子在生产中为空；滚动视图状态切换后等待一帧再定位，避免测量重入
 
 ## 尚未完成的重构
 
@@ -96,7 +103,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 提交 A06 收尾；为 N02 补设备测试并复验后提交，再推进 N03–N07
+1. 为 N03「翻页与取消」写 `interruptedTurnNeverCommitsTwice` 红灯测试，完成真机验证后推进 N04–N07
 
 ## 重要架构决策
 

@@ -217,6 +217,13 @@ python tools/check_reader.py --v3
 4. 500 次滑动测试必须等待每次 `reader-page` 源范围变化；早期只发 500 次快速滑动时只记录了 66 次 PageCommit，已改为严格等待提交并审计 `PageCommitCount >= 500`。
 5. 真实字体渲染、冷盘、低内存设备、Java/native/PSS 堆与电池尚未测量；不能以本表推断 v3 预算。
 
+**N02 同章绝对跳转（阶段 1）**：`ReaderNavigationGate` 为每次绝对跳转分配单调递增请求号，`PagedReader` 与 `ReaderVerticalView` 的加载 effect 都以请求号重触发，并在发布页面、章节文字、进度或页数缓存前校验是否仍为最新请求；两视图的切换入口统一使用该门。JVM `ReaderNavigationTest` 3 项通过（最新请求获胜、取消后的陈旧请求不可提交、请求号单调唯一）。设备端以仅测试启用的 `ReaderNavigationTestHooks.beforeChapterLoad` 让同一章第一次读取延迟 1.8s、第二次延迟 120ms，再让第一次晚到，验证最终只保留低目标且不被覆盖：
+
+- 分页视图 `ReaderNavigationDeviceTest.latestSameChapterRequestWins`：真机 1 项通过，归档 `build/acceptance/20270101T110347Z-device-ReaderNavigationDeviceTest/`。
+- 滚动视图 `ReaderNavigationVerticalDeviceTest.latestSameChapterRequestWinsInVerticalReader`：真机 1 项通过，归档 `build/acceptance/20270101T110413Z-device-ReaderNavigationVerticalDeviceTest/`。滚动锚点按段落定位，进度文字按屏尾值显示；测试同时验证状态切换后先等待一帧再 `scrollToItem`，避免段落表切换与滚动测量重入导致 Compose 崩溃。
+
+这两项设备测试使用原创缩进段落小样和 80 段以内章节，只验证导航竞争，不替代 N07 的同句版式保持与阶段 1 的完整人工旅程。
+
 **A07 / A08 行为验证**：
 
 - A07：`FaultInjection.kt` 提供时钟、顺序执行器、同步屏障、SQLite 事务/版本根、通知、内容提供方与 TTS 配置的可替换边界；JVM 5 项 + 真机 1 项通过。覆盖过期请求覆盖目标、同步后未发布覆盖新版本、取消仍提交、二次打开内容提供方和 TTS 配置不持久化等红灯。

@@ -26,6 +26,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shuli.reader.data.AutoScrollSpeed
@@ -103,6 +105,8 @@ internal fun VerticalReader(
     var paraStarts by remember(book.id) { mutableStateOf(intArrayOf(0)) }
     var hasHeading by remember(book.id) { mutableStateOf(false) }
     var restored by remember(book.id) { mutableStateOf(false) }
+    val navigationGate = remember(book.id) { ReaderNavigationGate() }
+    var navigationRequestId by remember(book.id) { mutableLongStateOf(0L) }
     val listState = remember(book.id, chapterIndex) { LazyListState() }
 
     val drawBodyPaint = remember(spec.fontSizeSp, spec.bodyFontId, spec.bodyFontWeight, density.density, density.fontScale) {
@@ -114,7 +118,8 @@ internal fun VerticalReader(
     val bodyTextColor = settings.customTextColorArgb ?: palette.content.toArgb()
     val titleTextColor = settings.titleTextColorArgb ?: palette.content.toArgb()
 
-    LaunchedEffect(book.id, chapterIndex, reloadToken) {
+    LaunchedEffect(book.id, chapterIndex, reloadToken, navigationRequestId) {
+        val requestId = navigationRequestId
         val maxKnown = (chapterFile.chapterCount - 1).coerceAtLeast(0)
         val safeChapter = if (chapterFile.isComplete) chapterIndex.coerceIn(0, maxKnown) else chapterIndex.coerceAtLeast(0)
         if (safeChapter != chapterIndex) {
@@ -123,6 +128,7 @@ internal fun VerticalReader(
         }
         restored = false
         val loaded = withContext(Dispatchers.IO) {
+            ReaderNavigationTestHooks.beforeChapterLoad?.invoke(safeChapter)
             if (chapterFile.chapterCount <= safeChapter) chapterFile.awaitChapter(safeChapter, 15_000)
             if (chapterFile.chapterCount <= safeChapter) return@withContext null
             val raw = chapterFile.readChapter(safeChapter)
@@ -135,19 +141,27 @@ internal fun VerticalReader(
         } ?: return@LaunchedEffect
 
         val (chars, starts, heading) = loaded
+        if (!navigationGate.isCurrent(requestId)) return@LaunchedEffect
         chapterText = chars
         paraStarts = starts
         hasHeading = heading
         val pos = ChapterText.locate(safeChapter, chars, targetOffset)
-        if (pos.paragraph > 0) listState.scrollToItem(pos.paragraph)
+        if (pos.paragraph > 0) {
+            // Let the new paragraph list be composed and measured before asking LazyListState
+            // to jump; scrolling in the same frame as the state swap can re-enter measure.
+            withFrameNanos { }
+            listState.scrollToItem(pos.paragraph)
+        }
         restored = true
     }
 
     LaunchedEffect(restored, chapterIndex, paraStarts, totalChars) {
+        val requestId = navigationRequestId
         if (!restored) return@LaunchedEffect
         snapshotFlow {
             Triple(listState.firstVisibleItemIndex, listState.canScrollForward, listState.layoutInfo.totalItemsCount)
         }.collect { (firstPara, canScrollForward, laidOutCount) ->
+            if (!restored || !navigationGate.isCurrent(requestId)) return@collect
             if (laidOutCount == 0) return@collect
             val lastVisiblePara = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: firstPara
             val endOff = if (lastVisiblePara + 1 < paraStarts.size) paraStarts[lastVisiblePara + 1] else (chapterText?.size ?: 0)
@@ -194,14 +208,20 @@ internal fun VerticalReader(
             }
         }
         navigator.jumpToChapter = { index ->
+            navigationRequestId = navigationGate.begin()
+            restored = false
             targetOffset = 0
             chapterIndex = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
         }
         navigator.jumpToChapterOffset = { index, charOffset ->
+            navigationRequestId = navigationGate.begin()
+            restored = false
             targetOffset = charOffset.coerceAtLeast(0)
             chapterIndex = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
         }
         navigator.jumpToChapterPage = { index, _ ->
+            navigationRequestId = navigationGate.begin()
+            restored = false
             targetOffset = 0
             chapterIndex = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
         }
@@ -298,7 +318,7 @@ internal fun VerticalReader(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag("reader-vertical"),
             contentPadding = PaddingValues(
                 start = horizontalPadding,
                 end = horizontalPadding,

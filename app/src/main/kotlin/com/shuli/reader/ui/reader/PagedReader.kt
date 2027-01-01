@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -153,6 +154,8 @@ fun PagedReader(
     var chapterIndex by remember(book.id) { mutableIntStateOf(initialChapter.coerceAtLeast(0)) }
     var anchorOffset by remember(book.id) { mutableIntStateOf(initialCharOffset.coerceAtLeast(0)) }
     var pendingPageInChapter by remember(book.id) { mutableIntStateOf(-1) }
+    val navigationGate = remember(book.id) { ReaderNavigationGate() }
+    var navigationRequestId by remember(book.id) { mutableLongStateOf(0L) }
 
     var currentSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
     var prevSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
@@ -196,6 +199,7 @@ fun PagedReader(
     val footerDividerColor = Color(footerBaseColor).copy(alpha = 0.14f).toArgb()
 
     suspend fun loadChapter(targetChapter: Int, key: LayoutKey): ActiveChapter? = withContext(Dispatchers.IO) {
+        ReaderNavigationTestHooks.beforeChapterLoad?.invoke(targetChapter)
         val ready = if (chapterFile.chapterCount > targetChapter) true else chapterFile.awaitChapter(targetChapter, 15_000)
         if (!ready) return@withContext null
 
@@ -299,7 +303,8 @@ fun PagedReader(
             onPaginationSpecChanged(pageHash, metrics, spec, bodySizePx, contentWidthPx)
         }
 
-        LaunchedEffect(book.id, chapterIndex, layoutKey) {
+        LaunchedEffect(book.id, chapterIndex, layoutKey, navigationRequestId) {
+            val requestId = navigationRequestId
             if (contentWidthPx <= 0f || contentHeightPx <= 0f) return@LaunchedEffect
             val existing = currentSlot
             if (existing != null &&
@@ -318,6 +323,7 @@ fun PagedReader(
             }
 
             val ch = loadChapter(safeChapter, layoutKey) ?: return@LaunchedEffect
+            if (!navigationGate.isCurrent(requestId)) return@LaunchedEffect
             val targetPage = withContext(Dispatchers.Default) {
                 when {
                     pendingPageInChapter >= 0 -> pendingPageInChapter.coerceIn(0, (ch.layout.pageCount - 1).coerceAtLeast(0))
@@ -327,6 +333,7 @@ fun PagedReader(
             }
             pendingPageInChapter = -1
             val pageObj = withContext(Dispatchers.Default) { ch.layout.page(targetPage) } ?: return@LaunchedEffect
+            if (!navigationGate.isCurrent(requestId)) return@LaunchedEffect
             if (anchorOffset == Int.MAX_VALUE) anchorOffset = pageObj.startOffset
 
             fraction.snapTo(0f)
@@ -337,14 +344,15 @@ fun PagedReader(
 
             launch(Dispatchers.Default) {
                 ch.layout.complete()
-                onChapterPageCountResolved(ch.chapterIndex, ch.layout.pageCount)
-                if (currentSlot?.chapter === ch) {
+                if (navigationGate.isCurrent(requestId) && currentSlot?.chapter === ch) {
+                    onChapterPageCountResolved(ch.chapterIndex, ch.layout.pageCount)
                     currentChapterPageCount.intValue = ch.layout.pageCount
                 }
             }
         }
 
         LaunchedEffect(currentSlot, layoutKey, readyChapterCount, totalChars) {
+            val requestId = navigationRequestId
             val cur = currentSlot ?: return@LaunchedEffect
             val ch = cur.chapter
 
@@ -353,6 +361,7 @@ fun PagedReader(
                 val afterNext = if (next != null) ch.layout.page(cur.pageIndex + 2) else null
                 next to afterNext
             }
+            if (!navigationGate.isCurrent(requestId)) return@LaunchedEffect
             val nearChapterEnd = shouldPrefetchNextChapter(
                 hasNextPageInChapter = nxtInChapter != null,
                 hasPageAfterNext = nxtAfterNext != null,
@@ -397,7 +406,9 @@ fun PagedReader(
                         if (nextCh != null && firstPage != null) {
                             launch(Dispatchers.Default) {
                                 nextCh.layout.complete()
-                                onChapterPageCountResolved(nextCh.chapterIndex, nextCh.layout.pageCount)
+                                if (navigationGate.isCurrent(requestId) && currentSlot?.chapter === nextCh) {
+                                    onChapterPageCountResolved(nextCh.chapterIndex, nextCh.layout.pageCount)
+                                }
                             }
                             PageSlot(nextCh, 0, firstPage)
                         } else null
@@ -424,7 +435,9 @@ fun PagedReader(
                         prefetchedNextSlot = PageSlot(nextCh, 0, firstPage)
                         launch(Dispatchers.Default) {
                             nextCh.layout.complete()
-                            onChapterPageCountResolved(nextCh.chapterIndex, nextCh.layout.pageCount)
+                            if (navigationGate.isCurrent(requestId) && currentSlot?.chapter === nextCh) {
+                                onChapterPageCountResolved(nextCh.chapterIndex, nextCh.layout.pageCount)
+                            }
                         }
                     }
                 }
@@ -443,7 +456,9 @@ fun PagedReader(
                         withContext(Dispatchers.Default) { prevCh.layout.page(lastIdx) }
                     } else null
                     if (prevCh != null && lastIdx != null && lastPage != null) {
-                        onChapterPageCountResolved(prevCh.chapterIndex, lastIdx + 1)
+                        if (navigationGate.isCurrent(requestId)) {
+                            onChapterPageCountResolved(prevCh.chapterIndex, lastIdx + 1)
+                        }
                         PageSlot(prevCh, lastIdx, lastPage)
                     } else null
                 } else {
@@ -591,6 +606,7 @@ fun PagedReader(
             navigator.jumpToChapter = { index ->
                 animJob?.cancel()
                 pendingCommitDir = 0
+                navigationRequestId = navigationGate.begin()
                 val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
                 currentSlot = null
                 prevSlot = null
@@ -604,6 +620,7 @@ fun PagedReader(
             navigator.jumpToChapterOffset = { index, charOffset ->
                 animJob?.cancel()
                 pendingCommitDir = 0
+                navigationRequestId = navigationGate.begin()
                 val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
                 currentSlot = null
                 prevSlot = null
@@ -617,6 +634,7 @@ fun PagedReader(
             navigator.jumpToChapterPage = { index, pageIdx ->
                 animJob?.cancel()
                 pendingCommitDir = 0
+                navigationRequestId = navigationGate.begin()
                 val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
                 currentSlot = null
                 prevSlot = null
