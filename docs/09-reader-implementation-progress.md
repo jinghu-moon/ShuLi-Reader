@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：I05 稳定前缀交接
 - **最后完成**：I04 物理行增量事件（JVM 3 项通过；性能计数证据）
-- **最后代码提交**：`e9b760023e52ea12e4aad96db39c117ac3913b10`（I03），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：I04 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I03 已提交推送
+- **最后代码提交**：`b87a7f1b2f9d3c00d1c9299a6da8d3fe332a4f85`（I04），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I04 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -139,8 +139,9 @@
 
 ## I04 提交记录
 
-- 提交：待推送后登记
+- 提交：`b87a7f1b2f9d3c00d1c9299a6da8d3fe332a4f85`
 - 说明：`feat(import): 完成 I04 物理行增量事件`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/b87a7f1b2f9d3c00d1c9299a6da8d3fe332a4f85>
 - 证据：JVM `PhysicalLineScannerTest` 3 项红转绿（含 `oversizedLinesFlushBeforeNewline`）；4,000,000 码元两行超长文本实测 83 ms、978 个 ≤4096 片段；全量门禁 267 项、8 skip、0 fail（`build/acceptance/20270101T125433Z-normal`）；本任务 J+P，无新增真机项
 
 ## 任务状态
@@ -207,7 +208,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- I04：`app/src/main/kotlin/com/shuli/reader/data/PhysicalLineScanner.kt`、`app/src/test/kotlin/com/shuli/reader/data/PhysicalLineScannerTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。I04 已提交推送；I05 尚未开始，下一轮先写 `firstWindowDoesNotWaitForChapterEnd` JVM+设备测试。
 
 ## 已完成实现
 
