@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：C05 同一份识别规格
 - **最后完成**：C04 无标题回退（JVM 2 项通过）
-- **最后代码提交**：`902b1ef261ab8deba1bf1452a4bed0e24ca4b872`（C03），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：C04 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01–C03 已提交推送
+- **最后代码提交**：`c87a298f94470999d3325b2433ff13caead20759`（C04），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C04 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -181,8 +181,9 @@
 
 ## C04 提交记录
 
-- 提交：待推送后登记
+- 提交：`c87a298f94470999d3325b2433ff13caead20759`
 - 说明：`feat(toc): 完成 C04 无标题回退`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/c87a298f94470999d3325b2433ff13caead20759>
 - 证据：JVM `TocFallbackTest` 2 项红转绿（`noTocDecisionWaitsForSeal`、`fallbackSectionsPreferParagraphThenSentenceThenSafeGraphemeBoundary`）；全量门禁 279 项、8 skip、0 fail（`build/acceptance/20270101T132003Z-normal`）；J 级无新增真机项
 
 ## 任务状态
@@ -257,7 +258,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- C04：`app/src/main/kotlin/com/shuli/reader/data/TocFallback.kt`、`app/src/test/kotlin/com/shuli/reader/data/TocFallbackTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。C04 已提交推送；C05 尚未开始，下一轮先写 `previewUsesAppliedSpec` JVM+设备测试。
 
 ## 已完成实现
 
