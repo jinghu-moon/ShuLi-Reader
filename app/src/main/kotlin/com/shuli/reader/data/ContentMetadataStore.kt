@@ -1,8 +1,10 @@
 package com.shuli.reader.data
 
 import android.content.ContentValues
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import reader.layout.AnchorAffinity
 import java.io.Closeable
 import java.io.File
 
@@ -539,6 +541,108 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
 
     internal fun readBookSummary(bookId: String): BookSummary? = bookSummary(bookId)
 
+    /**
+     * S05: persists only the revision-bound anchor. Never touches content files, structures
+     * or chapters. Returns false for a stale revision or a non-increasing write sequence.
+     */
+    fun saveReadingPosition(position: ContentReadingPosition): Boolean = transaction {
+        val summary = bookSummary(position.bookId) ?: throw ContentMetadataException("Unknown book ${position.bookId}")
+        if (!PositionWritePolicy.acceptsRevision(position.revisionId, summary.activeRevision)) {
+            return@transaction false
+        }
+        val revision = revisionRow(position.revisionId) ?: return@transaction false
+        if (revision.bookId != position.bookId || revision.status != "committed") return@transaction false
+        if (!PositionWritePolicy.anchorFits(position.utf16, revision.length)) {
+            throw ContentMetadataException(
+                "Reading position ${position.utf16} outside revision length ${revision.length}",
+            )
+        }
+        val existing = readingPositionRow(position.bookId)
+        if (!PositionWritePolicy.acceptsSequence(existing?.writeSequence, position.writeSequence)) {
+            return@transaction false
+        }
+        val updatedAt = if (position.updatedAt > 0L) position.updatedAt else System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("book_id", position.bookId)
+            put("revision_id", position.revisionId)
+            put("utf16", position.utf16)
+            put("affinity", affinityToDb(position.affinity))
+            put("context", position.context)
+            put("write_sequence", position.writeSequence)
+            put("updated_at", updatedAt)
+        }
+        if (existing == null) {
+            db.insertOrThrow("reading_positions", null, values)
+            true
+        } else {
+            // Parent-sequence CAS: an older writer that lost the race cannot replace a newer save.
+            db.update(
+                "reading_positions",
+                values,
+                "book_id=? AND write_sequence=?",
+                arrayOf(position.bookId, existing.writeSequence.toString()),
+            ) == 1
+        }
+    }
+
+    fun readReadingPosition(bookId: String): ContentReadingPosition? = readingPositionRow(bookId)
+
+    /**
+     * S05: adds a bookmark association bound to a committed revision of the same book.
+     * Returns false only when the same bookmark id already exists.
+     */
+    fun addBookmark(bookmark: ContentBookmark): Boolean = transaction {
+        if (!bookExists(bookmark.bookId)) throw ContentMetadataException("Unknown book ${bookmark.bookId}")
+        val revision = revisionRow(bookmark.revisionId)
+            ?: throw ContentMetadataException("Unknown revision ${bookmark.revisionId}")
+        if (revision.bookId != bookmark.bookId || revision.status != "committed") {
+            throw ContentMetadataException("Bookmark revision does not belong to a committed book revision")
+        }
+        if (!PositionWritePolicy.anchorFits(bookmark.utf16, revision.length)) {
+            throw ContentMetadataException(
+                "Bookmark offset ${bookmark.utf16} outside revision length ${revision.length}",
+            )
+        }
+        if (bookmarkRow(bookmark.bookmarkId) != null) return@transaction false
+        val now = System.currentTimeMillis()
+        val createdAt = if (bookmark.createdAt > 0L) bookmark.createdAt else now
+        val updatedAt = if (bookmark.updatedAt > 0L) bookmark.updatedAt else createdAt
+        db.insertOrThrow(
+            "bookmarks",
+            null,
+            ContentValues().apply {
+                put("bookmark_id", bookmark.bookmarkId)
+                put("book_id", bookmark.bookId)
+                put("revision_id", bookmark.revisionId)
+                put("utf16", bookmark.utf16)
+                put("affinity", affinityToDb(bookmark.affinity))
+                put("context", bookmark.context)
+                put("label", bookmark.label)
+                put("created_at", createdAt)
+                put("updated_at", updatedAt)
+                put("write_sequence", bookmark.writeSequence)
+            },
+        )
+        true
+    }
+
+    fun readBookmark(bookmarkId: String): ContentBookmark? = bookmarkRow(bookmarkId)
+
+    fun listBookmarks(bookId: String): List<ContentBookmark> =
+        db.rawQuery(
+            "SELECT bookmark_id,book_id,revision_id,utf16,affinity,context,label,created_at,updated_at,write_sequence " +
+                "FROM bookmarks WHERE book_id=? ORDER BY created_at, bookmark_id",
+            arrayOf(bookId),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(bookmarkFromRow(c))
+            }
+        }
+
+    /** Removing a bookmark changes only the bookmark table, never content or position. */
+    fun deleteBookmark(bookmarkId: String): Boolean =
+        db.delete("bookmarks", "bookmark_id=?", arrayOf(bookmarkId)) > 0
+
     private fun validateStoredRevision(revisionId: String, bookId: String, length: Long) {
         val revision = revisionRow(revisionId) ?: throw ContentMetadataException("Missing revision")
         val pieces = pieceRows(revision.pieceRoot)
@@ -680,6 +784,56 @@ class ContentMetadataStore private constructor(private val db: SQLiteDatabase) :
                 )
             }
         }
+
+    private fun readingPositionRow(bookId: String): ContentReadingPosition? =
+        db.rawQuery(
+            "SELECT book_id,revision_id,utf16,affinity,context,write_sequence,updated_at " +
+                "FROM reading_positions WHERE book_id=?",
+            arrayOf(bookId),
+        ).use { c ->
+            if (!c.moveToFirst()) null else ContentReadingPosition(
+                bookId = c.getString(0),
+                revisionId = c.getString(1),
+                utf16 = c.getLong(2),
+                affinity = affinityFromDb(c.getString(3)),
+                context = c.getString(4),
+                writeSequence = c.getLong(5),
+                updatedAt = c.getLong(6),
+            )
+        }
+
+    private fun bookmarkRow(bookmarkId: String): ContentBookmark? =
+        db.rawQuery(
+            "SELECT bookmark_id,book_id,revision_id,utf16,affinity,context,label,created_at,updated_at,write_sequence " +
+                "FROM bookmarks WHERE bookmark_id=?",
+            arrayOf(bookmarkId),
+        ).use { c ->
+            if (!c.moveToFirst()) null else bookmarkFromRow(c)
+        }
+
+    private fun bookmarkFromRow(c: Cursor): ContentBookmark = ContentBookmark(
+        bookmarkId = c.getString(0),
+        bookId = c.getString(1),
+        revisionId = c.getString(2),
+        utf16 = c.getLong(3),
+        affinity = affinityFromDb(c.getString(4)),
+        context = c.getString(5),
+        label = c.getString(6),
+        createdAt = c.getLong(7),
+        updatedAt = c.getLong(8),
+        writeSequence = c.getLong(9),
+    )
+
+    private fun affinityToDb(value: AnchorAffinity): String = when (value) {
+        AnchorAffinity.Before -> "before"
+        AnchorAffinity.After -> "after"
+    }
+
+    private fun affinityFromDb(value: String): AnchorAffinity = when (value) {
+        "before" -> AnchorAffinity.Before
+        "after" -> AnchorAffinity.After
+        else -> throw ContentMetadataException("Unknown stored anchor affinity: $value")
+    }
 
     private inline fun <T> transaction(block: () -> T): T {
         db.beginTransaction()
