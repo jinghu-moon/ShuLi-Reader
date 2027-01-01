@@ -1,0 +1,12 @@
+B wal openFirst_us=5093 randomP50_us=36 randomP95_us=73 scan_ms=57 sequential_ms=57 javaSwing_KiB=0 nativeSwing_KiB=0 size=58773504 editGrowth=4154 check=75117639 seqCheck=58732856
+C wal openFirst_us=1632 randomP50_us=171 randomP95_us=656 scan_ms=383 sequential_ms=175 javaSwing_KiB=10871 nativeSwing_KiB=2452 size=59760640 editGrowth=8272 check=75117639 seqCheck=58732856
+C wal openFirst_us=1422 randomP50_us=168 randomP95_us=699 scan_ms=417 sequential_ms=203 javaSwing_KiB=13040 nativeSwing_KiB=2350 size=59760640 editGrowth=8272 check=75117639 seqCheck=58732856
+B wal openFirst_us=3126 randomP50_us=35 randomP95_us=43 scan_ms=56 sequential_ms=57 javaSwing_KiB=0 nativeSwing_KiB=0 size=58773504 editGrowth=4154 check=75117639 seqCheck=58732856
+B wal openFirst_us=3851 randomP50_us=36 randomP95_us=142 scan_ms=57 sequential_ms=57 javaSwing_KiB=0 nativeSwing_KiB=0 size=58773504 editGrowth=4154 check=75117639 seqCheck=58732856
+C wal openFirst_us=1723 randomP50_us=159 randomP95_us=210 scan_ms=378 sequential_ms=236 javaSwing_KiB=19184 nativeSwing_KiB=2349 size=59760640 editGrowth=8272 check=75117639 seqCheck=58732856
+C wal openFirst_us=1442 randomP50_us=160 randomP95_us=195 scan_ms=473 sequential_ms=253 javaSwing_KiB=19200 nativeSwing_KiB=2350 size=59760640 editGrowth=8272 check=75117639 seqCheck=58732856
+B wal openFirst_us=3640 randomP50_us=36 randomP95_us=141 scan_ms=56 sequential_ms=57 javaSwing_KiB=0 nativeSwing_KiB=0 size=58773504 editGrowth=4154 check=75117639 seqCheck=58732856
+B wal openFirst_us=3054 randomP50_us=36 randomP95_us=141 scan_ms=61 sequential_ms=62 javaSwing_KiB=0 nativeSwing_KiB=0 size=58773504 editGrowth=4154 check=75117639 seqCheck=58732856
+C wal openFirst_us=1396 randomP50_us=160 randomP95_us=194 scan_ms=436 sequential_ms=235 javaSwing_KiB=19184 nativeSwing_KiB=2354 size=59760640 editGrowth=8272 check=75117639 seqCheck=58732856
+C wal openFirst_us=1463 randomP50_us=157 randomP95_us=184 scan_ms=441 sequential_ms=194 javaSwing_KiB=19184 nativeSwing_KiB=2350 size=59760640 editGrowth=8272 check=75117639 seqCheck=58732856
+B wal openFirst_us=3143 randomP50_us=35 randomP95_us=143 scan_ms=57 sequential_ms=58 javaSwing_KiB=0 nativeSwing_KiB=0 size=58773504 editGrowth=4154 check=75117639 seqCheck=58732856

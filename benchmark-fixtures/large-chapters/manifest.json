@@ -1,0 +1,363 @@
+{
+  "format_version": 4,
+  "generator": "tools/generate_large_chapter_fixtures.py",
+  "source": {
+    "mode": "synthetic",
+    "seed": "shuli-harbour-v1",
+    "recipe_sha256": "b33786cc91115c51808c532b876b6d739c045b4c9acc3e189894cb5c9119cb86",
+    "description": "原创词库与场景随机组合，无外部文本输入。按文件名和章序派生种子。"
+  },
+  "profile_count": 8,
+  "profiles": [
+    {
+      "file": "single_chapter_30k_chars.txt",
+      "encoding": "utf-8",
+      "kind": "recognised_single_chapter",
+      "description": "一章约 3 万字：超过旧上限 25,000 字，用于验证不拆章。",
+      "expected_toc_chapters": 1,
+      "expected_logical_chapters_after_refactor": 1,
+      "chapter_titles": [
+        "第1章 合成大章·三万字"
+      ],
+      "target_body_text_chars": [
+        30000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 30000,
+          "body_paragraphs": 572,
+          "dialogue_paragraphs": 234
+        }
+      ],
+      "markers": [
+        {
+          "text": "【合成定位标记25】",
+          "chapter_index": 0,
+          "raw_char_offset": 7969,
+          "utf16_offset": 7969
+        },
+        {
+          "text": "【合成定位标记50】",
+          "chapter_index": 0,
+          "raw_char_offset": 15894,
+          "utf16_offset": 15894
+        },
+        {
+          "text": "【合成定位标记75】",
+          "chapter_index": 0,
+          "raw_char_offset": 23879,
+          "utf16_offset": 23879
+        }
+      ],
+      "file_bytes": 93965,
+      "file_chars_including_newlines": 31762,
+      "file_chars_excluding_newlines": 31186,
+      "file_non_whitespace_chars": 30041,
+      "utf16_code_units": 31762,
+      "sha256": "73e23abb4172c58d9a8ad03b12b652afa9a9e47b55bf2271b1520a204e3700b6"
+    },
+    {
+      "file": "single_chapter_500k_chars.txt",
+      "encoding": "utf-8",
+      "kind": "recognised_single_chapter",
+      "description": "一章 50 万字：旧实现会被拆成约 20 个「续N」章，重构后必须仍为 1 章。",
+      "expected_toc_chapters": 1,
+      "expected_logical_chapters_after_refactor": 1,
+      "chapter_titles": [
+        "第1章 合成大章·五十万字"
+      ],
+      "target_body_text_chars": [
+        500000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 500000,
+          "body_paragraphs": 9332,
+          "dialogue_paragraphs": 3895
+        }
+      ],
+      "markers": [
+        {
+          "text": "【合成定位标记25】",
+          "chapter_index": 0,
+          "raw_char_offset": 131975,
+          "utf16_offset": 131975
+        },
+        {
+          "text": "【合成定位标记50】",
+          "chapter_index": 0,
+          "raw_char_offset": 263968,
+          "utf16_offset": 263968
+        },
+        {
+          "text": "【合成定位标记75】",
+          "chapter_index": 0,
+          "raw_char_offset": 395951,
+          "utf16_offset": 395951
+        }
+      ],
+      "file_bytes": 1563580,
+      "file_chars_including_newlines": 528043,
+      "file_chars_excluding_newlines": 518707,
+      "file_non_whitespace_chars": 500042,
+      "utf16_code_units": 528043,
+      "sha256": "057e711812a716f729c56fd846e9bce82c1cc8ce9f4cacf3c67b423071b3e4bc"
+    },
+    {
+      "file": "single_chapter_2m_chars.txt",
+      "encoding": "utf-8",
+      "kind": "recognised_single_chapter",
+      "description": "一章 200 万字：200 万字符，用于验证翻页内存不随章长线性增长。",
+      "expected_toc_chapters": 1,
+      "expected_logical_chapters_after_refactor": 1,
+      "chapter_titles": [
+        "第1章 合成大章·二百万字"
+      ],
+      "target_body_text_chars": [
+        2000000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 2000000,
+          "body_paragraphs": 37165,
+          "dialogue_paragraphs": 15472
+        }
+      ],
+      "markers": [
+        {
+          "text": "【合成定位标记25】",
+          "chapter_index": 0,
+          "raw_char_offset": 527736,
+          "utf16_offset": 527736
+        },
+        {
+          "text": "【合成定位标记50】",
+          "chapter_index": 0,
+          "raw_char_offset": 1055867,
+          "utf16_offset": 1055867
+        },
+        {
+          "text": "【合成定位标记75】",
+          "chapter_index": 0,
+          "raw_char_offset": 1583597,
+          "utf16_offset": 1583597
+        }
+      ],
+      "file_bytes": 6252577,
+      "file_chars_including_newlines": 2111542,
+      "file_chars_excluding_newlines": 2074373,
+      "file_non_whitespace_chars": 2000042,
+      "utf16_code_units": 2111542,
+      "sha256": "6761866b4f2b8431b837a8721b84023b1d2d3bc77b17b40e3e88b72c7b920969"
+    },
+    {
+      "file": "single_chapter_500k_single_paragraph.txt",
+      "encoding": "utf-8",
+      "kind": "recognised_single_chapter_single_paragraph",
+      "description": "一章 50 万字且正文只有一个超长段落（无换行），验证段落流式拆行，不能整段交排版器。",
+      "expected_toc_chapters": 1,
+      "expected_logical_chapters_after_refactor": 1,
+      "chapter_titles": [
+        "第1章 合成大章·单段五十万字"
+      ],
+      "target_body_text_chars": [
+        500000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 500000,
+          "body_paragraphs": 1,
+          "dialogue_paragraphs": 1
+        }
+      ],
+      "markers": [],
+      "file_bytes": 1498070,
+      "file_chars_including_newlines": 500017,
+      "file_chars_excluding_newlines": 500015,
+      "file_non_whitespace_chars": 500014,
+      "utf16_code_units": 500017,
+      "sha256": "d5c61d34a2eb1677e3601c35e014b2468b5901add8c7c863a9123c35a7d74eb2"
+    },
+    {
+      "file": "single_chapter_13m_chars_utf8_39mb.txt",
+      "encoding": "utf-8",
+      "kind": "recognised_single_chapter",
+      "description": "约 39 MiB UTF-8 单章（1300 万正文字符 + 缩进和换行），验证 39MB 级单章不 OOM。",
+      "expected_toc_chapters": 1,
+      "expected_logical_chapters_after_refactor": 1,
+      "chapter_titles": [
+        "第1章 合成大章·三九兆字节"
+      ],
+      "target_body_text_chars": [
+        13000000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 13000000,
+          "body_paragraphs": 241164,
+          "dialogue_paragraphs": 100266
+        }
+      ],
+      "markers": [
+        {
+          "text": "【合成定位标记25】",
+          "chapter_index": 0,
+          "raw_char_offset": 3430527,
+          "utf16_offset": 3430527
+        },
+        {
+          "text": "【合成定位标记50】",
+          "chapter_index": 0,
+          "raw_char_offset": 6861612,
+          "utf16_offset": 6861612
+        },
+        {
+          "text": "【合成定位标记75】",
+          "chapter_index": 0,
+          "raw_char_offset": 10292968,
+          "utf16_offset": 10292968
+        }
+      ],
+      "file_bytes": 40638767,
+      "file_chars_including_newlines": 13723540,
+      "file_chars_excluding_newlines": 13482372,
+      "file_non_whitespace_chars": 13000043,
+      "utf16_code_units": 13723540,
+      "sha256": "6d7c98067a413a4512a0ac51f1650bb2ab8f425a977dd0bd5ce1e6cfa99b8ad9"
+    },
+    {
+      "file": "single_chapter_18_7m_chars_gb18030.txt",
+      "encoding": "gb18030",
+      "kind": "recognised_single_chapter",
+      "description": "18,767,099 字的 GB18030 单章（约 39MB 源文件），验证非 UTF-8 大文件导入。",
+      "expected_toc_chapters": 1,
+      "expected_logical_chapters_after_refactor": 1,
+      "chapter_titles": [
+        "第1章 合成大章·千万字级"
+      ],
+      "target_body_text_chars": [
+        18767099
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 18767099,
+          "body_paragraphs": 349087,
+          "dialogue_paragraphs": 145294
+        }
+      ],
+      "markers": [
+        {
+          "text": "【合成定位标记25】",
+          "chapter_index": 0,
+          "raw_char_offset": 4953471,
+          "utf16_offset": 4953471
+        },
+        {
+          "text": "【合成定位标记50】",
+          "chapter_index": 0,
+          "raw_char_offset": 9906323,
+          "utf16_offset": 9906323
+        },
+        {
+          "text": "【合成定位标记75】",
+          "chapter_index": 0,
+          "raw_char_offset": 14859987,
+          "utf16_offset": 14859987
+        }
+      ],
+      "file_bytes": 39243349,
+      "file_chars_including_newlines": 19814407,
+      "file_chars_excluding_newlines": 19465316,
+      "file_non_whitespace_chars": 18767141,
+      "utf16_code_units": 19814407,
+      "sha256": "306a9103b1ebb9242d9f31abafce3b6f98b90d981640ab7d5ff197548fd16f7b"
+    },
+    {
+      "file": "no_toc_60k_single_paragraph.txt",
+      "encoding": "utf-8",
+      "kind": "no_toc_fallback",
+      "description": "无目录、无换行的 6 万字文本：仍应走按字数兜底的「第N节」，不能因为没有标题而只生成一个巨大章节。",
+      "expected_toc_chapters": 0,
+      "expected_logical_chapters_after_refactor": "fallback 第N节",
+      "chapter_titles": [],
+      "target_body_text_chars": [
+        60000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 60000,
+          "body_paragraphs": 1,
+          "dialogue_paragraphs": 1
+        }
+      ],
+      "markers": [],
+      "file_bytes": 179798,
+      "file_chars_including_newlines": 60000,
+      "file_chars_excluding_newlines": 60000,
+      "file_non_whitespace_chars": 60000,
+      "utf16_code_units": 60000,
+      "sha256": "8d2aeea35d39bbbdff74a185ae433b5effd39f5809ce6af22a0bc48bc86da78d"
+    },
+    {
+      "file": "three_chapters_500k_middle.txt",
+      "encoding": "utf-8",
+      "kind": "recognised_multi_chapter",
+      "description": "第 1 章约 2 千字、第 2 章 50 万字、第 3 章约 2 千字：用于验证大章前后翻章、书签/进度和当前章定位。",
+      "expected_toc_chapters": 3,
+      "expected_logical_chapters_after_refactor": 3,
+      "chapter_titles": [
+        "第1章 合成短章·前",
+        "第2章 合成大章·中",
+        "第3章 合成短章·后"
+      ],
+      "target_body_text_chars": [
+        2000,
+        500000,
+        2000
+      ],
+      "chapter_stats": [
+        {
+          "body_chars": 2000,
+          "body_paragraphs": 35,
+          "dialogue_paragraphs": 13
+        },
+        {
+          "body_chars": 500000,
+          "body_paragraphs": 9262,
+          "dialogue_paragraphs": 3852
+        },
+        {
+          "body_chars": 2000,
+          "body_paragraphs": 36,
+          "dialogue_paragraphs": 14
+        }
+      ],
+      "markers": [
+        {
+          "text": "【合成定位标记25】",
+          "chapter_index": 1,
+          "raw_char_offset": 134155,
+          "utf16_offset": 134155
+        },
+        {
+          "text": "【合成定位标记50】",
+          "chapter_index": 1,
+          "raw_char_offset": 266209,
+          "utf16_offset": 266209
+        },
+        {
+          "text": "【合成定位标记75】",
+          "chapter_index": 1,
+          "raw_char_offset": 398162,
+          "utf16_offset": 398162
+        }
+      ],
+      "file_bytes": 1575546,
+      "file_chars_including_newlines": 532069,
+      "file_chars_excluding_newlines": 522726,
+      "file_non_whitespace_chars": 504057,
+      "utf16_code_units": 532069,
+      "sha256": "e427103e4e45dc4f22cb9c7df84ae935b3b3a18c678a7d8497d290e017563b36"
+    }
+  ]
+}
