@@ -190,3 +190,31 @@ python tools/check_reader.py --v3
 | 追加两字节加版本行后文件长度合计增量 | 4,154 B | 8,272 B |
 
 文件刚写入，系统缓存未清空。堆采样受 GC 影响，零增量不能证明零分配。最后一项是简化提交后逻辑文件长度差，未测真实闪存写放大、片段索引、断电恢复或备份耗时。没有覆盖 API 24、冷盘、真实字形、翻页帧和 App 可读首屏。后端取舍见 [ADR-001](ADR-001-storage.md)。
+
+### 6.3 阶段 0 测试设施与设备基线（2027-01-01）
+
+- 工具与生成器：`python -m unittest discover -s tools -v` → **46 项通过**（含 XML 审计负对照、设备输出审计、夹具生成器、A06 基准报告审计）。
+- 普通 JVM 门禁：**188 项，8 项 v3 验收跳过，0 失败**，归档 `build/acceptance/20270101T084951Z-normal`。
+- 严格 JVM 门禁：**188 项，8 项 `ReaderUpgradeAcceptanceTest` 全部执行并失败，进程返回 1**（v2 预期红灯），归档 `build/acceptance/20270101T085719Z-v3`。
+- 真机 `dc39c31d`（M2012K11AC，API 33）：A05 `deviceSuiteActuallyRuns`、A07 `orderedFailuresAreObservable` 各 1 项通过，A08 `editedBookWithoutSourceCanExitV2` 与 `legacyLibraryArchiveIncludesCurrentTextAndManifest` 2 项通过；对应 `build/acceptance/20270101T072751Z-device-ReaderDeviceSuiteTest`、`20270101T080039Z-device-OrderedFailureDeviceTest`、`20270101T090002Z-device-LegacyV2ExitDeviceTest`。
+
+**A06 首屏与翻页基线（v2，合成自造样本，非私人书籍）**：`build/acceptance/a06-benchmark-final2/SUMMARY.md`。release-like、profileable 的 v2 应用，设备为同一台 `dc39c31d`；10 次测量、100 次滑动。由于 MIUI 拒绝 benchmark 库的 shell 卸载重装，关闭 ART 编译重置（`androidx.benchmark.compilation.enabled=false`），测的是已安装 ART 状态。
+
+| 场景 | 探针样本 | 探针 P50 / P95 ms | 系统 TTID 中位数 ms | frame CPU P50 / P95 ms |
+|---|---:|---|---:|---|
+| 无缓存：冷启动并导入合成 TXT → 可读 | 10/10 | 2269.4 / 2908.2 | 638.1 | 4.30 / 28.77 |
+| 有正文、无进程内排版：冷启动 → 书架 → 点击继续阅读 | 10/10 | 1349.1 / 3140.5 | 738.7 | 25.20 / 66.55 |
+| 热恢复：进程和阅读页仍存活，Home → 恢复 | 10/10 | 284.6 / 845.3（仅恢复探针） | 139.6 | 6.05 / 18.22 |
+| 连续翻页基线：100 次滑动 | 99 页提交/100 次滑动 | — | — | 13.67 / 23.95 |
+
+约束与缺口：
+
+1. 探针 P50/P95 含 UiAutomator/轮询/shell 开销，是首读页面的上界；热恢复用系统 TTID 作为启动指标，不把 `startActivityAndWait` 对已运行 Activity 的固定约 2 s 回退计入。
+2. 这是 v2 工程基线，不是 v3 性能成绩；没有可持久化排版缓存，所以“有正文无排版”用冷进程表示。
+3. 本轮 A06 只完成 10 次/100 次审计基线；02 §4 建议的 30 次/500 次完整复跑在设备被其他应用占用前台后中止，未执行完。该缺口不记为通过。
+4. 真实字体渲染、冷盘、低内存设备、Java/native/PSS 堆与电池尚未测量；不能以本表推断 v3 预算。
+
+**A07 / A08 行为验证**：
+
+- A07：`FaultInjection.kt` 提供时钟、顺序执行器、同步屏障、SQLite 事务/版本根、通知、内容提供方与 TTS 配置的可替换边界；JVM 5 项 + 真机 1 项通过。覆盖过期请求覆盖目标、同步后未发布覆盖新版本、取消仍提交、二次打开内容提供方和 TTS 配置不持久化等红灯。
+- A08：`LegacyV2Exit` 4 项 JVM + 2 项真机通过；导出当前 v2 `.slb` 校对 TXT、写入含修订/书签/快照/外部源状态的清单，验证失败清理与取消保留，核对 `.slb` 哈希未变；第二项真机测试以真实 `BookRepository` 走 `LegacyV2Archive` 生成 ZIP 并核对清单/TXT 条目。旧版导出入口已接入「备份与恢复」弹窗；实际 SAF 目标选择仍需人工操作，本文不把 API/设备测试等同于人工完成。

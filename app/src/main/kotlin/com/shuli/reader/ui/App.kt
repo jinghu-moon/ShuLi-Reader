@@ -183,24 +183,29 @@ fun ShuLiReaderApp(
     LaunchedEffect(incomingUris) {
         if (incomingUris.isEmpty()) return@LaunchedEffect
         val uris = incomingUris.toList()
-        onConsumeIncomingUris()
-        if (uris.size == 1) {
-            repository.import(uris.first(), mergeHardWraps = settings.mergeHardWraps)
-                .onSuccess { imported ->
-                    openChapter = imported.lastChapter
-                    openCharOffset = imported.lastCharOffset
-                    openBookId = imported.id
+        try {
+            if (uris.size == 1) {
+                repository.import(uris.first(), mergeHardWraps = settings.mergeHardWraps)
+                    .onSuccess { imported ->
+                        openChapter = imported.lastChapter
+                        openCharOffset = imported.lastCharOffset
+                        openBookId = imported.id
+                    }
+                    .onFailure { err ->
+                        noticeDialog = "导入失败" to (err.message ?: "无法读取外部文件")
+                    }
+            } else {
+                val outcome = repository.importBatch(uris, mergeHardWraps = settings.mergeHardWraps)
+                val msg = buildString {
+                    append("成功导入 ${outcome.imported.size} 本")
+                    if (outcome.failed.isNotEmpty()) append("，失败 ${outcome.failed.size} 本")
                 }
-                .onFailure { err ->
-                    noticeDialog = "导入失败" to (err.message ?: "无法读取外部文件")
-                }
-        } else {
-            val outcome = repository.importBatch(uris, mergeHardWraps = settings.mergeHardWraps)
-            val msg = buildString {
-                append("成功导入 ${outcome.imported.size} 本")
-                if (outcome.failed.isNotEmpty()) append("，失败 ${outcome.failed.size} 本")
+                noticeDialog = "外部导入完成" to msg
             }
-            noticeDialog = "外部导入完成" to msg
+        } finally {
+            // Consuming changes LaunchedEffect's key and cancels this coroutine. Do it
+            // only after the import result has updated openBookId and the UI state.
+            onConsumeIncomingUris()
         }
     }
 
@@ -544,6 +549,8 @@ fun ShuLiReaderApp(
                             fontManager = fontManager,
                             presetStore = presetStore,
                             privacyStore = privacyStore,
+                            repository = repository,
+                            bookmarks = bookmarks,
                             contentPadding = innerPadding,
                             modifier = contentModifier,
                         )

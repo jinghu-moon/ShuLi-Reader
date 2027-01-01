@@ -1,0 +1,34 @@
+# line	kind	decision	group	rawTitle	displayTitle	review
+# 1-based source lines. Hand labelled without using the production segmenter.
+# toc-entry lines are source text that must be preserved but never promoted to chapter groups.
+1	toc-entry	preserve				false
+2	toc-entry	preserve				false
+3	toc-entry	preserve				false
+4	toc-entry	preserve				false
+5	blank	preserve				false
+6	preface	preserve				false
+7	preface	preserve				false
+8	heading	heading	g1	第一章 潮声	第一章 潮声	false
+9	body	preserve				false
+10	dialogue	preserve				false
+11	dialogue	preserve				false
+12	heading	heading	g2	第二章 归途	第二章 归途	false
+13	heading	heading	g2	第2章．归途	第二章 归途	false
+14	body	preserve				false
+15	heading	heading	g3	第三章 旧城	第三章 旧城	false
+16	body	preserve				false
+17	heading	heading	g4	第3章 新雨	第3章 新雨	true
+18	body	preserve				false
+19	volume	heading	g5	第一卷 南下	第一卷 南下	false
+20	heading	heading	g6	第一章 重逢	第一章 重逢	false
+21	body	preserve				false
+22	heading	heading	g7	第一章 重逢	第一章 重逢	true
+23	body	preserve				false
+24	heading	heading	g8	第6950 章 归途	第6950 章 归途	false
+25	body	preserve				false
+26	heading	heading	g9	第6951　章 暮色	第6951　章 暮色	false
+27	body	preserve				false
+28	heading	heading	g10	后记	后记	false
+29	body	preserve				false
+30	inline-reference	preserve				false
+31	author-note	preserve				false

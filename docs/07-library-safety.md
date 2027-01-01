@@ -1,6 +1,14 @@
 # 07 · 本地书库、旧版校对与备份
 
-**待实施的切换要求。** 当前 [BackupManager](../app/src/main/kotlin/com/shuli/reader/data/BackupManager.kt#L19-L76) 打包偏好、索引、修订元数据及可选字体，没有把权威 .slb 正文打进去。当前 [Manifest](../app/src/main/AndroidManifest.xml) 设置了 `allowBackup=true`。用户不能依靠配置包或系统备份找回唯一校对副本。
+**待实施的切换要求。** 阶段 0 已先落地旧版（v2）校对书出口；完整正文备份、恢复与删除仍属于 v3 阶段 5。当前 [BackupManager](../app/src/main/kotlin/com/shuli/reader/data/BackupManager.kt#L19-L76) 打包偏好、索引、修订元数据及可选字体，**没有**把权威 .slb 正文打进去；当前 [Manifest](../app/src/main/AndroidManifest.xml) 设置了 `allowBackup=true`。用户不能依靠配置包或系统备份找回唯一校对副本。
+
+### 当前可运行的旧版出口（v2 阶段 0）
+
+- 入口：应用内「设置 → 数据与安全 → 备份与恢复 → 导出旧版校对书 (.zip)」。
+- 导出内容：每本现存 v2 书籍的当前权威 `.slb` 正文（按原编码/换行偏好回退为 UTF-8 的既有导出策略）以及 `legacy-v2-export-manifest.tsv`。
+- 清单记录每本书的 `editCount`、修订数、书签数、原文快照章节数、是否有外部来源以及导出成功/失败；修订、书签和快照**不会**随 TXT 带走，清单会明确注明。
+- 导出只读打开正文文件，不修改、不删除旧 `.slb`；失败或取消时不会留下看似完整的 TXT（失败文件清理，已导出结果与清单保留）。
+- 独立的旧构建就是当前使用 v2 解析器的这份应用；v3 切换前保留它，用该入口导出并校验后再重新导入。本文第 1 节仍是切换期间必须执行的清点与演练流程。
 
 ## 不维护旧解析器时如何退出 v2
 

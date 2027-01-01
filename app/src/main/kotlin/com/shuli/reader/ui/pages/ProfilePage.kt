@@ -56,7 +56,10 @@ import com.iconkit.tabler.outline.TablerOutlineIcons
 import com.iconkit.tabler.outline.Typography
 import com.shuli.reader.data.BackupManager
 import com.shuli.reader.data.BodyAlign
+import com.shuli.reader.data.BookBookmark
+import com.shuli.reader.data.BookRepository
 import com.shuli.reader.data.CustomFontManager
+import com.shuli.reader.data.LegacyV2Archive
 import com.shuli.reader.data.PrivacyLockStore
 import com.shuli.reader.data.ReaderBackground
 import com.shuli.reader.data.ReaderPresetStore
@@ -102,6 +105,8 @@ fun ProfilePage(
     fontManager: CustomFontManager,
     presetStore: ReaderPresetStore,
     privacyStore: PrivacyLockStore,
+    repository: BookRepository,
+    bookmarks: List<BookBookmark>,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -141,6 +146,30 @@ fun ProfilePage(
                 BackupManager.restoreBackup(context, uri).fold(
                     onSuccess = { msg -> noticeDialog = "恢复完成" to msg },
                     onFailure = { err -> noticeDialog = "恢复失败" to (err.message ?: "读取失败") },
+                )
+            }
+        }
+    }
+    val legacyV2ExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                LegacyV2Archive.exportToZip(
+                    context = context,
+                    targetUri = uri,
+                    repository = repository,
+                    bookmarks = bookmarks,
+                ).fold(
+                    onSuccess = { summary ->
+                        noticeDialog = "旧版校对导出完成" to buildString {
+                            append("已导出 ${summary.exportedBooks} 本当前校对 TXT")
+                            if (summary.failedBooks > 0) append("，失败 ${summary.failedBooks} 本")
+                            append("；${summary.needsAttentionBooks} 本含修订/书签/快照")
+                            append("。这些元数据只记入清单，不会随 TXT 带走。")
+                        }
+                    },
+                    onFailure = { err -> noticeDialog = "旧版校对导出失败" to (err.message ?: "写入失败") },
                 )
             }
         }
@@ -258,6 +287,7 @@ fun ProfilePage(
         show = showBackupSheet,
         onExport = { backupExportLauncher.launch("shuli_backup.zip") },
         onRestore = { backupRestoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+        onExportLegacy = { legacyV2ExportLauncher.launch("shuli_v2_proofread_export.zip") },
         onDismissRequest = { showBackupSheet = false },
     )
 

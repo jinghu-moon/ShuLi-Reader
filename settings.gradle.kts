@@ -29,4 +29,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ShuLi-Reader"
 
-include(":app", ":legacy-fp")
+include(":app", ":legacy-fp", ":benchmark")

@@ -1,6 +1,7 @@
 package com.shuli.reader.ui.reader
 
 import android.os.Build
+import android.os.Trace
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -38,6 +39,9 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shuli.reader.data.ChineseConversion
@@ -59,6 +63,7 @@ import reader.layout.ChapterFile
 import reader.layout.ChapterLayout
 import reader.layout.ChineseConverter
 import reader.layout.Layouters
+import reader.layout.Page
 import reader.layout.PageMetrics
 import reader.layout.ParagraphLayouter
 import reader.layout.ProgressMath
@@ -74,6 +79,18 @@ private data class LayouterCacheKey(
     val contentWidthPx: Float,
     val bodySizePx: Float,
 )
+
+private fun Page.devicePreview(limit: Int = 64): String {
+    val out = StringBuilder()
+    outer@ for (pageLine in lines) {
+        for (cp in pageLine.line.codePoints) {
+            if (out.length >= limit) break@outer
+            out.appendCodePoint(cp)
+        }
+        if (out.length < limit) out.append(' ')
+    }
+    return out.toString().trim()
+}
 
 /**
  * 整屏分页阅读（转场渲染已拆分至 `PagedTurnTransitions.kt`）：
@@ -182,7 +199,13 @@ fun PagedReader(
         val ready = if (chapterFile.chapterCount > targetChapter) true else chapterFile.awaitChapter(targetChapter, 15_000)
         if (!ready) return@withContext null
 
-        val rawChars = chapterFile.readChapter(targetChapter)
+        // A06 trace markers: fixed labels only, never a book title or body text.
+        Trace.beginSection("ShuliReader.Reader.ChapterRead")
+        val rawChars = try {
+            chapterFile.readChapter(targetChapter)
+        } finally {
+            Trace.endSection()
+        }
         val chars = when (key.spec.chineseConversion) {
             ChineseConversion.Off -> rawChars
             ChineseConversion.ToSimplified -> ChineseConverter.convertChars(rawChars, toSimplified = true)
@@ -228,6 +251,8 @@ fun PagedReader(
             layouters = layouters,
             hasTitle = hasHeading,
         )
+        Trace.beginSection("ShuliReader.Reader.LayoutReady")
+        Trace.endSection()
         ActiveChapter(
             chapterIndex = targetChapter,
             chapterTitle = title,
@@ -765,13 +790,38 @@ fun PagedReader(
             }
         }
 
+        val semanticSlot = currentSlot
+        val tracedPage = remember { arrayOfNulls<Page>(1) }
+        if (semanticSlot != null) {
+            SideEffect {
+                // Emitted once per committed page object, after composition is applied.
+                if (tracedPage[0] !== semanticSlot.page) {
+                    tracedPage[0] = semanticSlot.page
+                    Trace.beginSection("ShuliReader.Reader.PageCommit")
+                    Trace.endSection()
+                }
+            }
+        }
+        val pageSemantics = if (semanticSlot == null) {
+            Modifier
+        } else {
+            Modifier
+                .testTag("reader-page")
+                .semantics {
+                    contentDescription =
+                        "chapter=${semanticSlot.chapter.chapterIndex} " +
+                        "source=[${semanticSlot.page.startOffset},${semanticSlot.page.endOffset}) " +
+                        "text=${semanticSlot.page.devicePreview()}"
+                }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
+                .then(pageSemantics)
                 .then(dragModifier),
         ) {
-            val cur = currentSlot
+            val cur = semanticSlot
             if (cur == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(

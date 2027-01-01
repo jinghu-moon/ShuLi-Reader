@@ -113,7 +113,12 @@ class NovelInputTest {
                 assertEquals(input.name, marks, sink.marks)
                 assertTrue(input.name, sink.chars > 0)
                 if (headings > 0 && ChapterFile.FORMAT_VERSION >= 3) assertEquals(input.name, headings, sink.total)
+                println(
+                    "[FIXTURE] ${input.name} headings=${sink.headings} " +
+                        "marks=${sink.marks.size} chars=${sink.chars}",
+                )
             }
+            println("[FIXTURE] verified=${files.size}")
         } finally {
             file.delete()
         }

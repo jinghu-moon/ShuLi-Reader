@@ -1,0 +1,36 @@
+# line	number	spacer	decision	group	review	note
+# Local source-line annotations only. No novel body text is stored in the repository.
+# Lines 10/11 are adjacent equivalent headings; lines 93/94 share a number but differ in subtitle.
+10	1	none	heading	r-g10	false	first of adjacent equivalent heading pair
+11	1	none	heading	r-g10	false	second of adjacent equivalent heading pair; same display group
+93	3	none	heading	r-g93	true	same number, distinct subtitle, body follows
+94	3	none	heading	r-g94	true	same number, distinct subtitle, body follows
+342757	6949	none	heading	r-g6949	false	last tight heading before the spaced batch
+342810	6950	space	heading	r-g6950	false	number and unit separated by half-width space
+342862	6951	space	heading	r-g6951	false	number and unit separated by half-width space
+342910	6952	space	heading	r-g6952	false	number and unit separated by half-width space
+342971	6953	space	heading	r-g6953	false	number and unit separated by half-width space
+343027	6954	space	heading	r-g6954	false	number and unit separated by half-width space
+343083	6955	space	heading	r-g6955	false	number and unit separated by half-width space
+343137	6956	space	heading	r-g6956	false	number and unit separated by half-width space
+343189	6957	space	heading	r-g6957	false	number and unit separated by half-width space
+343244	6958	space	heading	r-g6958	false	number and unit separated by half-width space
+343299	6959	space	heading	r-g6959	false	number and unit separated by half-width space
+343360	6960	space	heading	r-g6960	false	number and unit separated by half-width space
+343410	6961	space	heading	r-g6961	false	number and unit separated by half-width space
+343465	6962	space	heading	r-g6962	false	number and unit separated by half-width space
+343514	6963	space	heading	r-g6963	false	number and unit separated by half-width space
+343562	6964	space	heading	r-g6964	false	number and unit separated by half-width space
+343615	6965	space	heading	r-g6965	false	number and unit separated by half-width space
+343671	6966	space	heading	r-g6966	false	number and unit separated by half-width space
+343723	6967	space	heading	r-g6967	false	number and unit separated by half-width space
+343768	6968	space	heading	r-g6968	false	number and unit separated by half-width space
+343824	6969	space	heading	r-g6969	false	number and unit separated by half-width space
+343878	6970	space	heading	r-g6970	false	number and unit separated by half-width space
+343932	6971	space	heading	r-g6971	false	number and unit separated by half-width space
+343988	6972	space	heading	r-g6972	false	number and unit separated by half-width space
+344045	6973	space	heading	r-g6973	false	number and unit separated by half-width space
+344100	6974	space	heading	r-g6974	false	number and unit separated by half-width space
+344150	6975	space	heading	r-g6975	false	number and unit separated by half-width space
+344206	6976	space	heading	r-g6976	false	number and unit separated by half-width space
+344263	6977	none	heading	r-g6977	false	tight number-unit form resumes after the spaced batch

@@ -369,6 +369,7 @@ internal fun BackupRestoreSheet(
     show: Boolean,
     onExport: () -> Unit,
     onRestore: () -> Unit,
+    onExportLegacy: () -> Unit = {},
     onDismissRequest: () -> Unit,
 ) {
     OverlayBottomSheet(
@@ -403,6 +404,15 @@ internal fun BackupRestoreSheet(
                         onClick = {
                             onDismissRequest()
                             onRestore()
+                        },
+                    )
+                    SheetDivider()
+                    SheetActionRow(
+                        title = "导出旧版校对书 (.zip)",
+                        summary = "清点书库并导出当前校对 TXT；修订、书签和快照只写入清单，不随 TXT 携带",
+                        onClick = {
+                            onDismissRequest()
+                            onExportLegacy()
                         },
                     )
                 }
