@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：S04 租约和并发
 - **最后完成**：S03 元数据事务（真机 SQLite 3 项通过）
-- **最后代码提交**：`e6dd5a2816936293c18d29923c3c49a1e78c0504`（S02），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：S03 改动与 02/08/09 更新待提交；阶段 0–1 与 S01/S02 已提交推送
+- **最后代码提交**：`5a32f4a8937bdce988bc97202d7a9f65a6f075bc`（S03），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -88,6 +88,13 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/e6dd5a2816936293c18d29923c3c49a1e78c0504>
 - 证据：JVM `TextContentFileTest` 6 项；全量门禁 250 项、8 skip、0 fail（`build/acceptance/20270101T120525Z-normal`）
 
+## S03 提交记录
+
+- 提交：`5a32f4a8937bdce988bc97202d7a9f65a6f075bc`
+- 说明：`feat(storage): 完成 S03 SQLite 元数据事务与版本根`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/5a32f4a8937bdce988bc97202d7a9f65a6f075bc>
+- 证据：真机 `ContentMetadataDeviceTest` 3 项通过（`build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`）；CAS 负对照失败后恢复复验通过；JVM 250 项、8 skip、0 fail（`build/acceptance/20270101T121857Z-normal`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -140,7 +147,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- S03：`app/src/main/kotlin/com/shuli/reader/data/ContentMetadataStore.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ContentMetadataDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。S03 已提交推送；S04 尚未开始，下一轮先写 `leasedReadersSurviveEviction` JVM+设备测试。
 
 ## 已完成实现
 
