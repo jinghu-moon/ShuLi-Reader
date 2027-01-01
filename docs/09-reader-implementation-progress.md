@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：C04 无标题回退
 - **最后完成**：C03 真实章节不按字数拆分（JVM 2 项通过；含桌面性能计数）
-- **最后代码提交**：`ee40d51f2200e98512eb19a5d7fe533387b81f81`（C02），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：C03 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01–C02 已提交推送
+- **最后代码提交**：`902b1ef261ab8deba1bf1452a4bed0e24ca4b872`（C03），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -174,8 +174,9 @@
 
 ## C03 提交记录
 
-- 提交：待推送后登记
+- 提交：`902b1ef261ab8deba1bf1452a4bed0e24ca4b872`
 - 说明：`feat(toc): 完成 C03 真实章节不按字数拆分`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/902b1ef261ab8deba1bf1452a4bed0e24ca4b872>
 - 证据：JVM `ChapterSegmentationTest` 2 项红转绿（`recognizedLongChapterKeepsIdentity`、`massiveSingleChapterStreamsWithoutSplitting`）；41,500,000 码元流式处理实测 302 ms；全量门禁 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；J+P 无新增真机项
 
 ## 任务状态
@@ -249,7 +250,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- C03：`app/src/main/kotlin/com/shuli/reader/data/ChapterSegmentation.kt`、`app/src/test/kotlin/com/shuli/reader/data/ChapterSegmentationTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。C03 已提交推送；C04 尚未开始，下一轮先写 `noTocDecisionWaitsForSeal` JVM 测试。
 
 ## 已完成实现
 
