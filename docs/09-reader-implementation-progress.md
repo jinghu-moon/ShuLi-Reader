@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 1（阅读导航与进度）
 - **当前任务**：N04 跳转预览和回退
 - **最后完成**：N03 翻页与取消（J 9 项；真机 1 项通过）
-- **最后代码提交**：`f1ff112da0f8a2b68c3d2b9c234b1d6c3a050f56`（N02），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：N03 改动与 02/08/09 更新待提交；阶段 0、N01、A06、N02 已提交推送
+- **最后代码提交**：`e0c2fbc9f32b9c762217233745f299f4543ad6d1`（N03），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0、N01、A06、N02、N03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -38,6 +38,13 @@
 - 说明：`feat(reader): 完成 N02 同章绝对跳转与请求竞争保护`
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/f1ff112da0f8a2b68c3d2b9c234b1d6c3a050f56>
 - 证据：JVM 全量门禁 195 项、8 skip、0 fail（`build/acceptance/20270101T110431Z-normal`）；真机分页 `latestSameChapterRequestWins`、滚动 `latestSameChapterRequestWinsInVerticalReader` 各 1 项通过
+
+## N03 提交记录
+
+- 提交：`e0c2fbc9f32b9c762217233745f299f4543ad6d1`
+- 说明：`feat(reader): 完成 N03 翻页会话与取消保护`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/e0c2fbc9f32b9c762217233745f299f4543ad6d1>
+- 证据：JVM `PageTurnSessionTest` 9 项；全量门禁 204 项、8 skip、0 fail（`build/acceptance/20270101T112013Z-normal`）；真机 `interruptedTurnNeverCommitsTwice` 通过（`build/acceptance/20270101T111937Z-device-ReaderPageTurnDeviceTest`）；N02 分页设备回归通过（`build/acceptance/20270101T112040Z-device-ReaderNavigationDeviceTest`）
 
 ## 任务状态
 
@@ -83,7 +90,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- N03：`PageTurnSession.kt`、`PageTurnSessionTest.kt`、`PagedReader.kt`、`ReaderScreen.kt`、`ReaderPageTurnDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。N03 已提交推送；N04 尚未开始，下一轮先写 `previewDoesNotChangeHistory` 红灯测试。
 
 ## 已完成实现
 
