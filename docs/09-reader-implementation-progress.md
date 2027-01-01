@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 1（阅读导航与进度）
 - **当前任务**：N02 同章绝对跳转
 - **最后完成**：N01 定义源坐标（`SourcePosition.kt` + `SourceAnchorTest`）
-- **Git HEAD**：`9806377ac6ce57f39fcbdc48532d3c7ec8fcb075`，与 `origin/main` 一致
-- **工作区**：阶段 0 已提交；阶段 1 的 N01 改动待提交（`SourcePosition.kt`、`SourceAnchorTest.kt`、08/09 更新）
+- **Git HEAD**：`ab27a4d59c80f2efee9d4725badae08d348a6eff`，与 `origin/main` 一致
+- **工作区**：干净；阶段 0 与 N01 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -17,6 +17,13 @@
 - 说明：`test(reader): 完成阶段 0 回归基线与测试设施`
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/9806377ac6ce57f39fcbdc48532d3c7ec8fcb075>
 - 交付：A01–A08 全部实现；46 项工具测试、188 项 JVM 普通门禁、8 项严格红灯、A05/A07/A08 真机测试均归档；A06 10 次/100 次基线归档并记录 30/500 缺口
+
+## N01 提交记录
+
+- 提交：`ab27a4d59c80f2efee9d4725badae08d348a6eff`
+- 说明：`feat(reader): 完成 N01 源坐标基础模型`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/ab27a4d59c80f2efee9d4725badae08d348a6eff>
+- 证据：`SourceAnchorTest` 4 项；完整 JVM 门禁 192 项、8 skip、0 fail，归档 `build/acceptance/20270101T090652Z-normal`
 
 ## 任务状态
 
@@ -60,8 +67,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- 新增：`app/src/main/kotlin/reader/layout/SourcePosition.kt`、`app/src/test/kotlin/reader/layout/SourceAnchorTest.kt`
-- 更新：`docs/08-reader-tdd-plan.md`（勾选 N01）、`docs/09-reader-implementation-progress.md`
+无。N01 已提交推送；N02 尚未开始，下一轮先写 N02 红灯测试。
 
 ## 已完成实现
 
