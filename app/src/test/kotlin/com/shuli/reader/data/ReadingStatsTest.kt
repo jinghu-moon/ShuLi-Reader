@@ -107,6 +107,7 @@ class ReadingStatsTest {
             lastReadAt: Long?,
             edits: Int,
             chars: Long,
+            finished: Boolean = false,
         ) = LocalBook(
             id = id,
             title = title,
@@ -119,6 +120,7 @@ class ReadingStatsTest {
             lastChapter = (progress * 100).toInt().coerceIn(0, 99),
             lastCharOffset = 0,
             progress = progress,
+            isFinished = finished,
             rulesVersion = 1,
             lastReadAt = lastReadAt,
             editCount = edits,
@@ -128,7 +130,7 @@ class ReadingStatsTest {
                 sampleBook("1", "未开始", 0f, null, 0, 100_000L),
                 sampleBook("2", "在读A", 0.35f, 2000L, 3, 200_000L),
                 sampleBook("3", "在读B", 0.60f, 5000L, 0, 300_000L),
-                sampleBook("4", "已读完", 1.0f, 1000L, 1, 400_000L),
+                sampleBook("4", "已读完", 1.0f, 1000L, 1, 400_000L, finished = true),
             ),
         )
         assertEquals(4, overview.totalBooks)

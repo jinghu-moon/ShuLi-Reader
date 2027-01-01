@@ -135,7 +135,7 @@ fun BookMetadataSheet(
             var status by remember(bookId) {
                 mutableStateOf(
                     when {
-                        book.progress >= 1f -> "finished"
+                        book.isFinished -> "finished"
                         book.progress > 0f -> "reading"
                         else -> "unread"
                     },
@@ -159,6 +159,7 @@ fun BookMetadataSheet(
                     summary = summary,
                     tags = tags,
                     progress = previewProgress,
+                    isFinished = status == "finished",
                     isPinned = pinned,
                     coverStyle = coverStyle,
                     coverColorArgb = coverColor,
@@ -192,6 +193,9 @@ fun BookMetadataSheet(
                             charOffset = book.lastCharOffset,
                             progress = previewProgress,
                         )
+                    }
+                    if (book.isFinished != (status == "finished")) {
+                        repository.setFinished(bookId, status == "finished")
                     }
                     val nextCats = customCategories.map { cat ->
                         if (cat.useRule) cat

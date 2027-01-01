@@ -15,6 +15,8 @@ data class LocalBook(
     val progress: Float,
     /** N05: monotonic generation of the persisted visible reading position. */
     val lastReadSeq: Long = 0L,
+    /** N06: completion is an explicit event, separate from the displayed progress percent. */
+    val isFinished: Boolean = false,
     val rulesVersion: Int,
     val lastReadAt: Long? = null,
     val isPinned: Boolean = false,

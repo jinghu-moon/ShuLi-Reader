@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 1（阅读导航与进度）
-- **当前任务**：N06 阅读量与完成语义
-- **最后完成**：N05 可见位置持久化（J 8 项；真机 1 项通过）
+- **当前任务**：N07 同句换版式
+- **最后完成**：N06 阅读量与完成语义（J 8 项；真机 1 项通过）
 - **最后代码提交**：`426de4b418e562679ec5ed08a2e8c57df6a56c13`（N05），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0、N01、A06、N02、N03、N04、N05 已提交推送
+- **工作区**：N06 改动与 02/08/09 更新待提交；阶段 0、N01、A06、N02、N03、N04、N05 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -77,17 +77,18 @@
 | N03 翻页与取消 | 已完成（J+D） | `PageTurnSession` 冻结邻页、单待办方向、token 一次性提交、触摸/后台/绝对跳转取消；JVM `PageTurnSessionTest` 9 项通过；真机 `interruptedTurnNeverCommitsTwice` 1 项通过，归档 `build/acceptance/20270101T111937Z-device-ReaderPageTurnDeviceTest`；JVM 全量 204 项、8 skip、0 fail（`build/acceptance/20270101T112013Z-normal`）；N02 分页回归通过（`build/acceptance/20270101T112040Z-device-ReaderNavigationDeviceTest`） |
 | N04 跳转预览和回退 | 已完成（J+D） | `ReaderJumpHistory` + `JumpPreviewSession`；拖动锁定口径并冻结起点，预览不入栈不改正式进度，松手单次入栈，取消不入栈，返回按当前章界重新解析源偏移；JVM `ReaderJumpSessionTest` 11 项通过；真机 `previewDoesNotChangeHistory` 1 项通过，归档 `build/acceptance/20270101T112715Z-device-ReaderJumpPreviewDeviceTest`；JVM 全量 215 项、8 skip、0 fail（`build/acceptance/20270101T112649Z-normal`）；N03 设备回归通过（`build/acceptance/20270101T112615Z-device-ReaderPageTurnDeviceTest`） |
 | N05 可见位置持久化 | 已完成（J+D，v2 页首/段首锚点） | `ReaderProgressSession` 只推进已绘制可见锚点、后台/退出刷新最新快照、旧保存拒绝；`LocalBook.lastReadSeq` 持久化，`updateProgress` 序号校验；JVM `ReaderProgressSessionTest` 8 项通过；真机 `lastVisibleWinsAfterRestart` 1 项通过，归档 `build/acceptance/20270101T113151Z-device-ReaderProgressPersistenceDeviceTest`；JVM 全量 223 项、8 skip、0 fail（`build/acceptance/20270101T113219Z-normal`）；N04 设备回归通过（`build/acceptance/20270101T113300Z-device-ReaderJumpPreviewDeviceTest`） |
-| N06–Z04 | 未开始 | 按 08 依赖顺序推进；N06 先写失败测试 |
+| N06 阅读量与完成语义 | 已完成（J+D，v2） | `ReadingSessionLedger` 按可见源区间并集计字数、跳转缺口与回读不重复计；`LocalBook.isFinished` 显式完成标志并与百分比分离，分页越界/自动阅读末尾/元数据状态写入；`ChapterFile.markComplete` 通知封存；JVM `ReadingSessionLedgerTest` 8 项通过；真机 `jumpsDoNotInflateReading` 1 项通过，归档 `build/acceptance/20270101T114203Z-device-ReaderReadingAccountingDeviceTest`；JVM 全量 231 项、8 skip、0 fail（`build/acceptance/20270101T114243Z-normal`）；N05 设备回归通过（`build/acceptance/20270101T114317Z-device-ReaderProgressPersistenceDeviceTest`） |
+| N07–Z04 | 未开始 | 按 08 依赖顺序推进；N07 先写失败测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**223 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T113219Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**231 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T114243Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
-- Android：`dc39c31d` 设备在线；`deviceSuiteActuallyRuns`（1 项）、`orderedFailuresAreObservable`（1 项）、A08 旧版导出 2 项、N02 分页/滚动导航各 1 项、N03 翻页与取消 1 项、N04 跳转预览回退 1 项、N05 进度持久化 1 项均通过
+- Android：`dc39c31d` 设备在线；`deviceSuiteActuallyRuns`（1 项）、`orderedFailuresAreObservable`（1 项）、A08 旧版导出 2 项、N02 分页/滚动导航各 1 项、N03 翻页与取消 1 项、N04 跳转预览回退 1 项、N05 进度持久化 1 项、N06 阅读量完成语义 1 项均通过
 
-> 当前 223 项已包含 N01/N02/N03/N04/N05 的 35 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 231 项已包含 N01/N02/N03/N04/N05/N06 的 43 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -106,7 +107,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。N05 已提交推送；N06 尚未开始，下一轮先写 `jumpsDoNotInflateReading` 红灯测试。
+- N06：`ReadingSessionLedger.kt`、`ReadingSessionLedgerTest.kt`、`Library.kt`、`BookRepositoryStore.kt`、`BookRepository.kt`、`ReadingStatsStore.kt`、`BookMetadataSheet.kt`、`ShelfGridCells.kt`、`ShelfListRows.kt`、`ShelfPage.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`、`ReaderScreen.kt`、`BookStore.kt`、`ReadingStatsTest.kt`、`ReaderReadingAccountingDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -121,6 +122,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - N03 翻页：`PageTurnSession` 拥有相对翻页状态；`PagedReader` 按 token 冻结当前/前/后页快照并只在 `finish` 后改页；`appPaused` 传入分页视图用于后台取消；测试钩子 `beforeChapterLoad` 可暂卡邻章
 - N04 跳转：`ReaderJumpHistory`/`JumpPreviewSession`、滑条预览与取消回调、`ChapterFile.readWindow` 有界上下文预览、底部栏“返回原句”入口；TOC/书签/搜索/上一章/下一章/滑条跳转共用历史
 - N05 进度：`ReaderProgressSession`、`LocalBook.lastReadSeq`/索引 JSON 持久化、`updateProgress` 版本化保存、ON_PAUSE/ON_STOP/onDispose 后台刷新
+- N06 阅读量：`ReadingSessionLedger` 可见源区间并集、`LocalBook.isFinished` 显式完成语义与书架/统计迁移、分页越界完成回调、`ChapterFile.markComplete` 封存通知、统计改记真实活跃时长与账本增量
 
 ## 尚未完成的重构
 
@@ -135,10 +137,11 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - A08 已提供界面入口和真实 ZIP 设备测试，但 SAF 目标选择仍需人工点击；未把 API/设备测试表述为人工完成
 - A06 真书 500 次翻页只测当前 v2；v3 仍需按同一方法复测
 - N04/N05 的 v2 位置粒度为页首/段首：返回原句落在原页源偏移，像素级滚动位移与精确句锚点随阶段 3 行组视图和 N07 接入；真机进程强杀冷重开在阶段验收补验
+- N06 的 v2 完成入口为分页越界、自动阅读末尾、元数据弹窗状态；纵向视图手动滚到末尾尚不等同于“明确读完”，由元数据或自动阅读入口处理
 
 ## 下一步
 
-1. 为 N06「阅读量与完成语义」写 `jumpsDoNotInflateReading` 红灯测试，完成 JVM 与真机验证后推进 N07
+1. 为 N07「同句换版式」写 `relayoutKeepsOriginalFocus` 红灯测试，完成 JVM、真机与阶段 1 验收后进入阶段 2
 
 ## 重要架构决策
 

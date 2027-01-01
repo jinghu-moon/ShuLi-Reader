@@ -87,6 +87,7 @@ internal fun VerticalReader(
     initialCharOffset: Int,
     progressChapter: MutableIntState,
     progressCharOffset: MutableIntState,
+    progressCharEnd: MutableIntState,
     progressRatio: MutableFloatState,
     progressReady: MutableState<Boolean>,
     navigator: ReaderNavigator,
@@ -168,6 +169,7 @@ internal fun VerticalReader(
             val startOff = paraStarts.getOrElse(firstPara) { 0 }
             progressChapter.intValue = chapterIndex
             progressCharOffset.intValue = startOff
+            progressCharEnd.intValue = endOff
             val isBottomOfBook = !canScrollForward && chapterIndex >= (readyChapterCount - 1) && chapterFile.isComplete
             progressRatio.floatValue = ProgressMath.bookRatio(
                 chapterIndex = chapterIndex,

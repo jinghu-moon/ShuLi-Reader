@@ -159,9 +159,9 @@ fun ShelfPage(
 
     fun matchesFilterKey(book: LocalBook, key: String): Boolean = when {
         key == "all" -> true
-        key == "reading" -> book.progress > 0f && book.progress < 1f
-        key == "unread" -> book.progress <= 0f
-        key == "finished" -> book.progress >= 1f
+        key == "reading" -> !book.isFinished && book.progress > 0f
+        key == "unread" -> !book.isFinished && book.progress <= 0f
+        key == "finished" -> book.isFinished
         key == "revised" -> book.editCount > 0
         key == "notes" -> (noteCounts[book.id] ?: 0) > 0
         key == "pinned" -> book.isPinned
@@ -282,7 +282,7 @@ fun ShelfPage(
                     ShelfGroupSource.Tag -> book.tags.firstOrNull()?.takeIf { it.isNotBlank() } ?: "未分类"
                     ShelfGroupSource.Author -> book.author.takeIf { it.isNotBlank() } ?: "未知作者"
                     ShelfGroupSource.Status -> when {
-                        book.progress >= 1f -> "已读完"
+                        book.isFinished -> "已读完"
                         book.progress > 0f -> "正在阅读"
                         else -> "未开始"
                     }

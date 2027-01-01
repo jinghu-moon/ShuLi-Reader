@@ -106,6 +106,7 @@ private fun LocalBook.toJson(): JSONObject = JSONObject().apply {
     put("lastCharOffset", lastCharOffset)
     put("progress", progress.toDouble())
     put("lastReadSeq", lastReadSeq)
+    put("isFinished", isFinished)
     put("rulesVersion", rulesVersion)
     put("lastReadAt", lastReadAt ?: -1L)
     put("isPinned", isPinned)
@@ -141,6 +142,7 @@ private fun JSONObject.toBook(): LocalBook = LocalBook(
     lastCharOffset = optInt("lastCharOffset"),
     progress = optDouble("progress", 0.0).toFloat(),
     lastReadSeq = optLong("lastReadSeq", 0L),
+    isFinished = optBoolean("isFinished", optDouble("progress", 0.0) >= 1.0),
     rulesVersion = optInt("rulesVersion", BookRepository.BASE_RULES_VERSION),
     lastReadAt = optLong("lastReadAt", -1L).takeIf { it > 0L },
     isPinned = optBoolean("isPinned", false),

@@ -707,6 +707,21 @@ class BookRepository(context: Context) {
         ioScope.launch { flushProgressLocked() }
     }
 
+    /** N06: explicit completion flag, independent from the displayed progress ratio. */
+    suspend fun setFinished(bookId: String, finished: Boolean) = withContext(Dispatchers.IO) {
+        stateMutex.withLock {
+            val current = _books.value
+            val idx = current.indexOfFirst { it.id == bookId }
+            if (idx < 0) return@withLock
+            val target = current[idx]
+            if (target.isFinished == finished) return@withLock
+            val next = current.toMutableList()
+            next[idx] = target.copy(isFinished = finished)
+            _books.value = next
+            store.writeIndex(next)
+        }
+    }
+
     private suspend fun flushProgressLocked() {
         stateMutex.withLock {
             if (!progressDirty) return

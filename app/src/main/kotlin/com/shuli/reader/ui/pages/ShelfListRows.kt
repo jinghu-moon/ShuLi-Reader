@@ -98,8 +98,8 @@ internal fun BookListRow(
     val showRevision = "revised" in badges
     val showPin = "pin" in badges
     val showSync = "pendingSync" in badges && pendingSync
-    val isReading = book.progress > 0f && book.progress < 1f
-    val isDone = book.progress >= 1f
+    val isReading = !book.isFinished && book.progress > 0f
+    val isDone = book.isFinished
     val pct = Math.round(book.progress * 100)
     val metaText = buildString {
         fun part(value: String) {
@@ -510,4 +510,3 @@ internal fun MiniBadge(text: String) {
         )
     }
 }
-

@@ -109,6 +109,7 @@ import reader.layout.Layouters
 import reader.layout.PageMetrics
 import reader.layout.ParagraphLayouter
 import reader.layout.ProgressMath
+import reader.layout.SourceRange
 import reader.layout.fastCountPages
 import reader.layout.readerPaint
 import top.yukonga.miuix.kmp.basic.Icon
@@ -175,6 +176,7 @@ fun ReaderScreen(
     var openFailed by remember(book.id) { mutableStateOf(false) }
     var readyChapterCount by remember(book.id) { mutableIntStateOf(0) }
     var totalChars by remember(book.id) { mutableStateOf(book.totalChars) }
+    var chapterFileComplete by remember(book.id) { mutableStateOf(false) }
     var reloadToken by remember(book.id) { mutableIntStateOf(0) }
 
     var showMenu by remember { mutableStateOf(false) }
@@ -200,7 +202,7 @@ fun ReaderScreen(
     val clipboard = remember(context) { context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager }
 
     val sessionTracker = remember(book.id) { ReadingSessionTracker() }
-    val sessionStartRatio = remember(book.id) { book.progress.coerceIn(0f, 1f) }
+    val readingLedger = remember(book.id) { ReadingSessionLedger() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val navigator = remember { ReaderNavigator() }
     val ttsControllerRef = remember(book.id) { arrayOfNulls<ReaderTtsController>(1) }
@@ -208,6 +210,7 @@ fun ReaderScreen(
         ReaderTtsController(
             context = context,
             onSentenceReached = { ch, off ->
+                readingLedger.onJumpStarted()
                 navigator.jumpToChapterOffset(ch, off)
             },
             onChapterFinished = { nextCh ->
@@ -239,6 +242,7 @@ fun ReaderScreen(
 
     val progressChapter = remember(book.id) { mutableIntStateOf(initialChapter.coerceAtLeast(0)) }
     val progressCharOffset = remember(book.id) { mutableIntStateOf(initialCharOffset.coerceAtLeast(0)) }
+    val progressCharEnd = remember(book.id) { mutableIntStateOf(initialCharOffset.coerceAtLeast(0)) }
     val progressRatio = remember(book.id) { mutableFloatStateOf(book.progress.coerceIn(0f, 1f)) }
     val progressReady = remember(book.id) { mutableStateOf(false) }
     val currentChapterPageIndex = remember(book.id) { mutableIntStateOf(0) }
@@ -283,10 +287,9 @@ fun ReaderScreen(
             preferences.flush()
             ttsController.release()
             val elapsedSec = sessionTracker.drainActiveSeconds()
+            val charsRead = readingLedger.takeUnreportedChars()
             if (elapsedSec >= 3L) {
-                val deltaRatio = (progressRatio.floatValue - sessionStartRatio).coerceAtLeast(0f)
-                val estChars = if (deltaRatio > 0f && totalChars > 0L) (deltaRatio * totalChars).toLong() else elapsedSec * 5L
-                statsStore.recordSession(elapsedSec, estChars)
+                statsStore.recordSession(elapsedSec, charsRead)
             }
         }
     }
@@ -339,6 +342,7 @@ fun ReaderScreen(
         chapterFile = cf
         readyChapterCount = cf.chapterCount
         totalChars = cf.totalChars
+        chapterFileComplete = cf.isComplete
     }
 
     DisposableEffect(chapterFile) {
@@ -346,10 +350,12 @@ fun ReaderScreen(
         val listener: (Int) -> Unit = { count ->
             readyChapterCount = count
             totalChars = cf.totalChars
+            chapterFileComplete = cf.isComplete
         }
         cf.onProgress = listener
         readyChapterCount = cf.chapterCount
         totalChars = cf.totalChars
+        chapterFileComplete = cf.isComplete
         onDispose { if (cf.onProgress === listener) cf.onProgress = null }
     }
 
@@ -465,9 +471,22 @@ fun ReaderScreen(
                 chapterIndex = progressChapter.intValue,
                 charOffset = progressCharOffset.intValue,
                 ratio = progressRatio.floatValue,
+                endOffset = progressCharEnd.intValue,
             )
         }.collectLatest { (ready, anchor) ->
             if (!ready) return@collectLatest
+            val cf = chapterFile ?: return@collectLatest
+            if (anchor.chapterIndex in 0 until cf.chapterCount) {
+                val chapterLength = runCatching { cf.chapterChars(anchor.chapterIndex) }.getOrNull() ?: 0
+                val startLocal = anchor.charOffset.coerceIn(0, chapterLength)
+                val endLocal = anchor.endOffset.coerceIn(startLocal, chapterLength)
+                if (endLocal > startLocal) {
+                    val base = cf.chapterCharOffset(anchor.chapterIndex)
+                    readingLedger.onVisibleRange(
+                        SourceRange(base + startLocal, base + endLocal),
+                    )
+                }
+            }
             val snapshot = progressSession.onVisible(anchor) ?: return@collectLatest
             delay(600)
             val latest = progressSession.pendingSnapshot ?: return@collectLatest
@@ -745,6 +764,7 @@ fun ReaderScreen(
     }
 
     fun recordJump(cf: ChapterFile, target: ReaderJumpTarget): Boolean {
+        readingLedger.onJumpStarted()
         val changed = jumpHistory.record(
             from = currentJumpTarget(cf),
             to = target,
@@ -755,6 +775,7 @@ fun ReaderScreen(
     }
 
     fun applyJumpTarget(target: ReaderJumpTarget) {
+        readingLedger.onJumpStarted()
         val chapter = target.chapterIndex.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
         if (target.pageInChapter != null) {
             navigator.jumpToChapterPage(chapter, target.pageInChapter)
@@ -966,6 +987,7 @@ fun ReaderScreen(
                     initialCharOffset = progressCharOffset.intValue,
                     progressChapter = progressChapter,
                     progressCharOffset = progressCharOffset,
+                    progressCharEnd = progressCharEnd,
                     progressRatio = progressRatio,
                     progressReady = progressReady,
                     navigator = navigator,
@@ -973,6 +995,10 @@ fun ReaderScreen(
                     onAutoReadEndOfBook = {
                         isAutoReading = false
                         toastMsg = "已读至全书末尾"
+                        readingLedger.onEndOfBookAttempt()
+                        if (!book.isFinished) {
+                            scope.launch { repository.setFinished(book.id, true) }
+                        }
                     },
                     modifier = contentModifier
                         .statusBarsPadding()
@@ -996,11 +1022,19 @@ fun ReaderScreen(
                     contentPadding = PaddingValues(0.dp),
                     progressChapter = progressChapter,
                     progressCharOffset = progressCharOffset,
+                    progressCharEnd = progressCharEnd,
                     progressRatio = progressRatio,
                     progressReady = progressReady,
                     currentChapterPageIndex = currentChapterPageIndex,
                     currentChapterPageCount = currentChapterPageCount,
                     navigator = navigator,
+                    onBookFinished = {
+                        readingLedger.onEndOfBookAttempt()
+                        if (!book.isFinished) {
+                            scope.launch { repository.setFinished(book.id, true) }
+                        }
+                    },
+                    chapterComplete = chapterFileComplete,
                     appPaused = isAppPaused,
                     onPaginationSpecChanged = { hash, metrics, spec, bodySizePx, contentWidthPx ->
                         pageCountReq = PageCountRequest(hash, metrics, spec, bodySizePx, contentWidthPx)

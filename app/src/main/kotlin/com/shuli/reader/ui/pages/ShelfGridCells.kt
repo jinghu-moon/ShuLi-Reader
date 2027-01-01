@@ -120,7 +120,7 @@ internal fun DraggableBookGridCell(
     val palette = remember(book.title) { BookCoverPalettes.forTitle(book.title) }
     val statusText = when (gridSubField) {
         "progress" -> when {
-            book.progress >= 1f -> "已读完"
+            book.isFinished -> "已读完"
             book.progress > 0f -> "在读 ${Math.round(book.progress * 100)}%"
             else -> "${book.chapterCount} 章"
         }
@@ -265,7 +265,7 @@ internal fun DraggableBookGridCell(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (showProgress && gridSubField == "progress" && book.progress >= 1f) {
+                    if (showProgress && gridSubField == "progress" && book.isFinished) {
                         Box(
                             modifier = Modifier
                                 .size(5.dp)
@@ -278,7 +278,7 @@ internal fun DraggableBookGridCell(
                         style = MiuixTheme.textStyles.footnote2.copy(
                             fontSize = if (gridColsHint >= 4) 10.sp else 11.sp,
                         ),
-                        color = if (showProgress && gridSubField == "progress" && book.progress >= 1f) {
+                        color = if (showProgress && gridSubField == "progress" && book.isFinished) {
                             finishedGreen
                         } else {
                             MiuixTheme.colorScheme.onSurfaceVariantSummary

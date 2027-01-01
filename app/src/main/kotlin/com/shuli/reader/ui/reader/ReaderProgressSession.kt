@@ -12,6 +12,7 @@ internal data class ReadingAnchor(
     val charOffset: Int,
     val ratio: Float,
     val scrollOffset: Int = 0,
+    val endOffset: Int = 0,
 )
 
 internal data class ReadingProgressSnapshot(
@@ -36,6 +37,7 @@ internal class ReaderProgressSession(initialSequence: Long = 0L) {
             charOffset = anchor.charOffset.coerceAtLeast(0),
             ratio = if (anchor.ratio.isFinite()) anchor.ratio.coerceIn(0f, 1f) else 0f,
             scrollOffset = anchor.scrollOffset.coerceAtLeast(0),
+            endOffset = anchor.endOffset.coerceAtLeast(0),
         )
         if (normalized == latestAnchor) return null
         latestAnchor = normalized

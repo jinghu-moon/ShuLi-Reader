@@ -300,6 +300,10 @@ class ChapterFile private constructor(
             isComplete = true
             stateChanged.signalAll()
         }
+        // Completion can arrive after the final chapter was already registered. Notify
+        // observers so consumers that depend on the sealed state (completion semantics)
+        // can recompute instead of waiting for a chapter count that will never change again.
+        onProgress?.invoke(count)
     }
 
     internal fun fail(e: Throwable) {

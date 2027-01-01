@@ -116,6 +116,7 @@ fun PagedReader(
     contentPadding: PaddingValues,
     progressChapter: MutableIntState,
     progressCharOffset: MutableIntState,
+    progressCharEnd: MutableIntState,
     progressRatio: MutableFloatState,
     progressReady: MutableState<Boolean>,
     currentChapterPageIndex: MutableIntState,
@@ -130,6 +131,8 @@ fun PagedReader(
     onSelectionDelete: (ReaderTextSelection) -> Unit = {},
     onSelectionFindSame: (ReaderTextSelection) -> Unit = {},
     onSelectionCopy: (ReaderTextSelection) -> Unit = {},
+    onBookFinished: () -> Unit = {},
+    chapterComplete: Boolean = false,
     appPaused: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -165,6 +168,7 @@ fun PagedReader(
     var nextSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
     // 倒数第 2 页开始预读/预排下一章首页，但不提前换 nextSlot，避免跳过本章最后一页。
     var prefetchedNextSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
+    var atBookEnd by remember(book.id) { mutableStateOf(false) }
 
     val fraction = remember { Animatable(0f) }
     val dragFraction = remember { mutableFloatStateOf(0f) }
@@ -441,6 +445,9 @@ fun PagedReader(
         }
 
         fun requestTurn(direction: PageTurnDirection) {
+            if (direction == PageTurnDirection.Next && atBookEnd) {
+                onBookFinished()
+            }
             bindTurnSession()
             when (val start = turnSession.request(direction)) {
                 is PageTurnStart.Started ->
@@ -504,6 +511,7 @@ fun PagedReader(
             currentSlot = PageSlot(ch, targetPage, pageObj)
             prevSlot = null
             nextSlot = null
+            atBookEnd = false
 
             launch(Dispatchers.Default) {
                 ch.layout.complete()
@@ -514,7 +522,7 @@ fun PagedReader(
             }
         }
 
-        LaunchedEffect(currentSlot, layoutKey, readyChapterCount, totalChars) {
+        LaunchedEffect(currentSlot, layoutKey, readyChapterCount, totalChars, chapterComplete) {
             val requestId = navigationRequestId
             val cur = currentSlot ?: return@LaunchedEffect
             val ch = cur.chapter
@@ -530,11 +538,13 @@ fun PagedReader(
                 hasPageAfterNext = nxtAfterNext != null,
             )
             val isLastPageOfBook = ch.chapterIndex >= (readyChapterCount - 1) &&
-                chapterFile.isComplete &&
+                chapterComplete &&
                 nxtInChapter == null
+            atBookEnd = isLastPageOfBook
 
             progressChapter.intValue = ch.chapterIndex
             progressCharOffset.intValue = cur.page.startOffset
+            progressCharEnd.intValue = cur.page.endOffset
             progressRatio.floatValue = ProgressMath.bookRatio(
                 chapterIndex = ch.chapterIndex,
                 pageIndex = cur.pageIndex,

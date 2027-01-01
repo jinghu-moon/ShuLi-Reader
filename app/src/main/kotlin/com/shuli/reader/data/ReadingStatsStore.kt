@@ -345,7 +345,7 @@ class ReadingStatsStore(context: Context) {
             var totalChars = 0L
             for (b in books) {
                 when {
-                    b.progress >= 0.99f -> finished++
+                    b.isFinished -> finished++
                     b.progress > 0.001f || b.lastReadAt != null -> reading++
                     else -> unread++
                 }
