@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：S03 元数据事务
 - **最后完成**：S02 连续正文与校验（J 6 项通过）
-- **最后代码提交**：`93c97ad768601166f854577e6488cece2fbf9576`（S01），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：S02 改动与 02/08/09 更新待提交；阶段 0–1 与 S01 已提交推送
+- **最后代码提交**：`e6dd5a2816936293c18d29923c3c49a1e78c0504`（S02），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01/S02 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -81,6 +81,13 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/93c97ad768601166f854577e6488cece2fbf9576>
 - 证据：JVM `TextSnapshotContractTest` 7 项；全量门禁 244 项、8 skip、0 fail（`build/acceptance/20270101T120230Z-normal`）
 
+## S02 提交记录
+
+- 提交：`e6dd5a2816936293c18d29923c3c49a1e78c0504`
+- 说明：`feat(storage): 完成 S02 连续正文与校验`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/e6dd5a2816936293c18d29923c3c49a1e78c0504>
+- 证据：JVM `TextContentFileTest` 6 项；全量门禁 250 项、8 skip、0 fail（`build/acceptance/20270101T120525Z-normal`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -131,7 +138,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- S02：`app/src/main/kotlin/reader/layout/TextContentFile.kt`、`app/src/test/kotlin/reader/layout/TextContentFileTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。S02 已提交推送；S03 尚未开始，下一轮先写 `revisionRootPublishesOnce` 设备 SQLite 测试。
 
 ## 已完成实现
 
