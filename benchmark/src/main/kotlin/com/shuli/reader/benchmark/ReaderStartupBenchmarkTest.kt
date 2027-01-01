@@ -93,6 +93,23 @@ class ReaderStartupBenchmarkTest {
             .awaitFirstReadable { findReaderPageDescription() }
 
     /**
+     * Wait for a swipe to commit a different reader page. A fast swipe loop can otherwise
+     * overlap the previous page-turn animation and be ignored, which would make the "500 page
+     * turns" baseline actually measure far fewer committed pages.
+     */
+    private fun awaitNextReaderPage(previous: CharSequence?, timeoutMs: Long = 8_000): CharSequence {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val current = findReaderPageDescription()
+            if (current != null && current != previous) return current
+            Thread.sleep(5)
+        }
+        throw AssertionError(
+            "Page turn did not commit a readable page with a new source range within ${timeoutMs}ms",
+        )
+    }
+
+    /**
      * Waits for the shelf's "continue reading" entry. This is a fixed UI action label, not a book
      * title: file-URI imports have no display name in v2, so the shelf title is "未命名" and a
      * title selector would both be fragile and leak a book name. The runner clears app data before
@@ -332,6 +349,10 @@ class ReaderStartupBenchmarkTest {
             val width = device.displayWidth
             val height = device.displayHeight
             val y = (height * 0.55f).toInt()
+            var previous: CharSequence? = findReaderPageDescription()
+            checkNotNull(previous) {
+                "Reader page must be visible before the first measured swipe"
+            }
             repeat(turnsPerIteration) {
                 device.swipe(
                     (width * 0.85f).toInt(),
@@ -340,6 +361,7 @@ class ReaderStartupBenchmarkTest {
                     y,
                     SWIPE_STEPS,
                 )
+                previous = awaitNextReaderPage(previous)
             }
             device.waitForIdle()
             Log.i(

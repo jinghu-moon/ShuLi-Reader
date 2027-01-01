@@ -151,7 +151,9 @@ def _benchmark_entry(data: dict, test: str) -> dict | None:
     return matches[-1] if matches else None
 
 
-def audit_benchmark_data(data: object, test: str, *, iterations: int) -> list[str]:
+def audit_benchmark_data(
+    data: object, test: str, *, iterations: int, turns: int | None = None
+) -> list[str]:
     """Require the Macrobenchmark metrics that prove startup/frames/trace sections were sampled."""
     if not isinstance(data, dict):
         return [f"benchmarkData: missing or not an object for {test}"]
@@ -187,6 +189,11 @@ def audit_benchmark_data(data: object, test: str, *, iterations: int) -> list[st
             if total < 1:
                 errors.append(
                     f"benchmarkData: {PAGE_COMMIT_METRIC} is zero (no reader page was committed)"
+                )
+            elif turns is not None and total < iterations * turns:
+                errors.append(
+                    f"benchmarkData: {PAGE_COMMIT_METRIC} committed {int(total)} pages, "
+                    f"expected at least {iterations * turns} ({iterations} iterations x {turns} turns)"
                 )
     return errors
 
@@ -468,8 +475,9 @@ def render_summary(summary: dict) -> str:
         f"- app APK sha256: `{summary['apks']['app']}`",
         "- compilation: `androidx.benchmark.compilation.enabled=false` "
         "(MIUI blocks the benchmark's shell reinstall; installed ART state is measured)",
-        f"- sample: self-authored synthetic, {summary['sample']['chars']} chars, "
-        f"sha256 `{summary['sample']['sha256']}`; no real book text",
+        f"- sample: {summary['sample']['authorship']}, "
+        f"bytes={summary['sample'].get('bytes')}, chars={summary['sample'].get('chars')}, "
+        f"sha256 `{summary['sample']['sha256']}`",
         f"- requests: iterations={summary['args']['iterations']}, "
         f"turnIterations={summary['args']['turn_iterations']}, turns={summary['args']['turns']}",
         "",
@@ -526,6 +534,16 @@ def main() -> int:
     parser.add_argument("--turns", type=int, default=500)
     parser.add_argument("--probe-timeout-ms", type=int, default=30_000)
     parser.add_argument("--tests", nargs="+", default=list(ALL_TESTS), choices=list(ALL_TESTS))
+    parser.add_argument(
+        "--sample-file",
+        type=Path,
+        default=None,
+        help=(
+            "Use a user-supplied local TXT instead of the self-authored synthetic sample. "
+            "The file is pushed to the app's private cache for import and is NOT copied into "
+            "the archive or logs; only its size and SHA-256 are recorded."
+        ),
+    )
     parser.add_argument("--archive", default=None)
     args = parser.parse_args()
 
@@ -550,9 +568,23 @@ def main() -> int:
             install_apk(serial, BENCH_APK, use_root)
         flags = assert_release_like_target(serial)
         wake_device(serial)
-        sample_text = build_sample_text()
-        local_sample = archive / "synthetic-sample.txt"
-        local_sample.write_text(sample_text, encoding="utf-8")
+        if args.sample_file is not None:
+            local_sample = args.sample_file.resolve()
+            if not local_sample.is_file():
+                raise RunnerError(f"--sample-file does not exist: {local_sample}")
+            sample_text = None
+            sample_bytes = local_sample.read_bytes()
+            if not sample_bytes:
+                raise RunnerError("--sample-file is empty")
+            sample_authorship = "local user-authorized book (not copied into archive)"
+            sample_source_name = local_sample.name
+        else:
+            sample_text = build_sample_text()
+            local_sample = archive / "synthetic-sample.txt"
+            local_sample.write_text(sample_text, encoding="utf-8")
+            sample_bytes = local_sample.read_bytes()
+            sample_authorship = "self-authored"
+            sample_source_name = local_sample.name
         sample_hash = deploy_sample(serial, local_sample, use_root)
 
         summary = {
@@ -563,7 +595,13 @@ def main() -> int:
                 "app": sha256_file(APP_APK) if APP_APK.is_file() else None,
                 "benchmark": sha256_file(BENCH_APK) if BENCH_APK.is_file() else None,
             },
-            "sample": {"sha256": sample_hash, "chars": len(sample_text), "authorship": "self-authored"},
+            "sample": {
+                "sha256": sample_hash,
+                "bytes": len(sample_bytes),
+                "chars": len(sample_text) if sample_text is not None else None,
+                "authorship": sample_authorship,
+                "sourceName": sample_source_name,
+            },
             "args": {
                 "iterations": args.iterations,
                 "turn_iterations": args.turn_iterations,
@@ -582,11 +620,13 @@ def main() -> int:
             # Detect a concurrent debug reinstall before spending time on the test.
             flags = assert_release_like_target(serial)
             summary["app"]["flags"] = flags
-            if test == PROBE_TESTS[0]:
-                # Scenario A: truly no app cache. Clearing also removes the sample, redeploy it.
-                adb(serial, "shell", "pm", "clear", APP_ID, timeout=60)
-                sample_hash = deploy_sample(serial, local_sample, use_root)
-                summary["sample"]["sha256"] = sample_hash
+            # Isolate every scenario. The cold-import scenario intentionally imports the
+            # sample on each of its N iterations; without clearing between scenarios, a
+            # large real book would leave N copies in the library and make later setup
+            # (hot resume / page turns) import-heavy and slow.
+            adb(serial, "shell", "pm", "clear", APP_ID, timeout=60)
+            sample_hash = deploy_sample(serial, local_sample, use_root)
+            summary["sample"]["sha256"] = sample_hash
             adb(serial, "shell", "am", "force-stop", APP_ID, timeout=60)
             wake_device(serial)
 
@@ -642,7 +682,12 @@ def main() -> int:
             iterations_for_test = args.turn_iterations if test == PAGE_TURN_TEST else args.iterations
             if bench_data is not None:
                 errors.extend(
-                    f"{test}: {e}" for e in audit_benchmark_data(bench_data, test, iterations=iterations_for_test)
+                    f"{test}: {e}" for e in audit_benchmark_data(
+                        bench_data,
+                        test,
+                        iterations=iterations_for_test,
+                        turns=args.turns if test == PAGE_TURN_TEST else None,
+                    )
                 )
             if test in PROBE_TESTS or readings is not None:
                 errors.extend(
@@ -654,7 +699,8 @@ def main() -> int:
             row["result"] = "pending audit"
             summary["tests"][test] = row
 
-        errors.extend(audit_privacy(archive, synthetic_sentences_for_privacy_audit()))
+        if args.sample_file is None:
+            errors.extend(audit_privacy(archive, synthetic_sentences_for_privacy_audit()))
         for test, row in summary["tests"].items():
             row["result"] = "audited" if not any(e.startswith(f"{test}:") for e in errors) else "audit failed"
 

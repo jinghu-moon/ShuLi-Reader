@@ -198,21 +198,24 @@ python tools/check_reader.py --v3
 - 严格 JVM 门禁：**188 项，8 项 `ReaderUpgradeAcceptanceTest` 全部执行并失败，进程返回 1**（v2 预期红灯），归档 `build/acceptance/20270101T085719Z-v3`。
 - 真机 `dc39c31d`（M2012K11AC，API 33）：A05 `deviceSuiteActuallyRuns`、A07 `orderedFailuresAreObservable` 各 1 项通过，A08 `editedBookWithoutSourceCanExitV2` 与 `legacyLibraryArchiveIncludesCurrentTextAndManifest` 2 项通过；对应 `build/acceptance/20270101T072751Z-device-ReaderDeviceSuiteTest`、`20270101T080039Z-device-OrderedFailureDeviceTest`、`20270101T090002Z-device-LegacyV2ExitDeviceTest`。
 
-**A06 首屏与翻页基线（v2，合成自造样本，非私人书籍）**：`build/acceptance/a06-benchmark-final2/SUMMARY.md`。release-like、profileable 的 v2 应用，设备为同一台 `dc39c31d`；10 次测量、100 次滑动。由于 MIUI 拒绝 benchmark 库的 shell 卸载重装，关闭 ART 编译重置（`androidx.benchmark.compilation.enabled=false`），测的是已安装 ART 状态。
+**A06 首屏与翻页基线（v2，真实书《校花的贴身高手》，85,528,917 B，SHA-256 `93f07d9b…e231`）**。release-like、profileable 的 v2 应用，设备 `dc39c31d`（M2012K11AC，API 33）。由于 MIUI 拒绝 benchmark 库的 shell 卸载重装，关闭 ART 编译重置（`androidx.benchmark.compilation.enabled=false`），测的是已安装 ART 状态。基准运行器现支持 `--sample-file`，只记录输入字节数与哈希，不把真实正文复制进归档或日志。
 
-| 场景 | 探针样本 | 探针 P50 / P95 ms | 系统 TTID 中位数 ms | frame CPU P50 / P95 ms |
+**30 次首屏测量**（`build/acceptance/a06-benchmark-full-real2/SUMMARY.md`）与 **500 次真实翻页提交**（`build/acceptance/a06-pageturn-500-commits/SUMMARY.md`）分开归档；翻页场景严格审计 `PageCommitCount >= 500`。此前 10 次/100 次的合成基线保留为 `build/acceptance/a06-benchmark-final2/`。
+
+| 场景 | 样本数 | 探针 P50 / P95 ms | 系统 TTID 中位数 ms | frame CPU P50 / P95 ms |
 |---|---:|---|---:|---|
-| 无缓存：冷启动并导入合成 TXT → 可读 | 10/10 | 2269.4 / 2908.2 | 638.1 | 4.30 / 28.77 |
-| 有正文、无进程内排版：冷启动 → 书架 → 点击继续阅读 | 10/10 | 1349.1 / 3140.5 | 738.7 | 25.20 / 66.55 |
-| 热恢复：进程和阅读页仍存活，Home → 恢复 | 10/10 | 284.6 / 845.3（仅恢复探针） | 139.6 | 6.05 / 18.22 |
-| 连续翻页基线：100 次滑动 | 99 页提交/100 次滑动 | — | — | 13.67 / 23.95 |
+| 无缓存：冷启动并导入真书 → 可读 | 30/30 | 2579.6 / 3818.9 | 500.0 | 5.12 / 26.98 |
+| 有正文、无进程内排版：冷启动 → 书架 → 点击继续阅读 | 30/30 | 918.5 / 3553.7 | 802.6 | 10.10 / 72.86 |
+| 热恢复：进程和阅读页仍存活，Home → 恢复 | 30/30 | 35.9 / 773.3（仅恢复探针） | 139.7 | 6.04 / 20.43 |
+| 连续翻页：500 次滑动 + 每次等待源范围变化 | 500 提交/500 翻转 | — | — | 9.05 / 17.80 |
 
-约束与缺口：
+约束与说明：
 
 1. 探针 P50/P95 含 UiAutomator/轮询/shell 开销，是首读页面的上界；热恢复用系统 TTID 作为启动指标，不把 `startActivityAndWait` 对已运行 Activity 的固定约 2 s 回退计入。
 2. 这是 v2 工程基线，不是 v3 性能成绩；没有可持久化排版缓存，所以“有正文无排版”用冷进程表示。
-3. 本轮 A06 只完成 10 次/100 次审计基线；02 §4 建议的 30 次/500 次完整复跑在设备被其他应用占用前台后中止，未执行完。该缺口不记为通过。
-4. 真实字体渲染、冷盘、低内存设备、Java/native/PSS 堆与电池尚未测量；不能以本表推断 v3 预算。
+3. 真实书冷导入场景每次迭代都会导入一本 85MB 真书，基准运行器现于每个场景前清理应用数据并重新部署同一输入，避免 30 份副本污染后续热恢复/翻页 setup。先前一次全量运行曾因此超时，已修订，不计为通过。
+4. 500 次滑动测试必须等待每次 `reader-page` 源范围变化；早期只发 500 次快速滑动时只记录了 66 次 PageCommit，已改为严格等待提交并审计 `PageCommitCount >= 500`。
+5. 真实字体渲染、冷盘、低内存设备、Java/native/PSS 堆与电池尚未测量；不能以本表推断 v3 预算。
 
 **A07 / A08 行为验证**：
 

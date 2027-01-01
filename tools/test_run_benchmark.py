@@ -149,6 +149,19 @@ class BenchmarkDataAuditTest(unittest.TestCase):
         errors = rb.audit_benchmark_data(data, "pageTurnFrameTimingBaseline", iterations=1)
         self.assertTrue(any("PageCommitCount" in e for e in errors), errors)
 
+    def test_page_turn_requires_every_requested_commit(self) -> None:
+        data = self.data("pageTurnFrameTimingBaseline", iterations=1)
+        self.assertEqual(
+            [],
+            rb.audit_benchmark_data(
+                data, "pageTurnFrameTimingBaseline", iterations=1, turns=49
+            ),
+        )
+        errors = rb.audit_benchmark_data(
+            data, "pageTurnFrameTimingBaseline", iterations=1, turns=500
+        )
+        self.assertTrue(any("committed 49 pages" in e for e in errors), errors)
+
 
 class InstrumentationAuditTest(unittest.TestCase):
     def test_ok_output_passes(self) -> None:
