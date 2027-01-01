@@ -224,6 +224,8 @@ python tools/check_reader.py --v3
 
 这两项设备测试使用原创缩进段落小样和 80 段以内章节，只验证导航竞争，不替代 N07 的同句版式保持与阶段 1 的完整人工旅程。
 
+**N03 翻页与取消（阶段 1）**：新增纯会话层 `PageTurnSession`。相对翻页只能由当前有效 token 提交一次；提交前冻结当前页与两侧邻页，动画过程只消费冻结快照。未就绪时保持当前屏并只记一个待办方向；新触摸、切后台、绝对跳转都丢弃当前转场与待办，取消后页面零移动；每次成功提交恰好移动到相邻一页。JVM `PageTurnSessionTest` 9 项通过，覆盖重复 finish 拒绝、连点至多一个待办、邻页未就绪保留当前页、拖过阈值后反向取消、书边拖动不产生待办、后台中断零移动、绝对跳转清除待办与章节边界跨页。真机 `ReaderPageTurnDeviceTest.interruptedTurnNeverCommitsTwice` 1 项通过，归档 `build/acceptance/20270101T111937Z-device-ReaderPageTurnDeviceTest/`：用 `ReaderNavigationTestHooks.beforeChapterLoad` 暂卡邻章，连点两次后只翻一页；反向拖释放后页面不变；Shell 点击后立即 HOME 中断 Slow 动画，恢复后页面仍在原页；随后单次正常点击只前进一页。完整 JVM 门禁 204 项、8 项 v3 跳过、0 失败，归档 `build/acceptance/20270101T112013Z-normal`；N02 分页设备回归在 N03 集成后通过，归档 `build/acceptance/20270101T112040Z-device-ReaderNavigationDeviceTest/`。既有 `ReaderPrefetchTest` 的倒数第二页预读次序测试继续通过。
+
 **A07 / A08 行为验证**：
 
 - A07：`FaultInjection.kt` 提供时钟、顺序执行器、同步屏障、SQLite 事务/版本根、通知、内容提供方与 TTS 配置的可替换边界；JVM 5 项 + 真机 1 项通过。覆盖过期请求覆盖目标、同步后未发布覆盖新版本、取消仍提交、二次打开内容提供方和 TTS 配置不持久化等红灯。

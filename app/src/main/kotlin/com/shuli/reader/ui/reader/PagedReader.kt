@@ -130,6 +130,7 @@ fun PagedReader(
     onSelectionDelete: (ReaderTextSelection) -> Unit = {},
     onSelectionFindSame: (ReaderTextSelection) -> Unit = {},
     onSelectionCopy: (ReaderTextSelection) -> Unit = {},
+    appPaused: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -156,6 +157,8 @@ fun PagedReader(
     var pendingPageInChapter by remember(book.id) { mutableIntStateOf(-1) }
     val navigationGate = remember(book.id) { ReaderNavigationGate() }
     var navigationRequestId by remember(book.id) { mutableLongStateOf(0L) }
+    val turnSession = remember(book.id) { PageTurnSession() }
+    val turnSnapshots = remember(book.id) { mutableMapOf<Long, TurnSnapshot>() }
 
     var currentSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
     var prevSlot by remember(book.id) { mutableStateOf<PageSlot?>(null) }
@@ -169,7 +172,6 @@ fun PagedReader(
     val isDragging = remember { mutableStateOf(false) }
     val currentFrac: () -> Float = { if (isDragging.value) dragFraction.floatValue else fraction.value }
     var animJob by remember { mutableStateOf<Job?>(null) }
-    var pendingCommitDir by remember { mutableIntStateOf(0) }
     // 按 LayouterCacheKey（不含 reloadToken）复用字体探针结果，编辑章节后不再重复探针
     val cachedLayouters = remember { arrayOfNulls<Pair<LayouterCacheKey, Layouters>>(1) }
 
@@ -287,6 +289,165 @@ fun PagedReader(
         val layoutKey = remember(spec, contentWidthPx, contentHeightPx, bodySizePx, reloadToken) {
             LayoutKey(spec, contentWidthPx, contentHeightPx, bodySizePx, reloadToken)
         }
+        val latestTurnSettings by rememberUpdatedState(settings)
+        val latestTurnPalette by rememberUpdatedState(palette)
+        val latestPageTurnSpeed by rememberUpdatedState(settings.pageTurnSpeed)
+
+        fun pageTurnIdOf(slot: PageSlot?): PageTurnId? = slot?.let {
+            PageTurnId(
+                chapterIndex = it.chapter.chapterIndex,
+                pageIndex = it.pageIndex,
+                startOffset = it.page.startOffset,
+                endOffset = it.page.endOffset,
+            )
+        }
+
+        fun bindTurnSession() {
+            turnSession.bind(pageTurnIdOf(currentSlot), pageTurnIdOf(prevSlot), pageTurnIdOf(nextSlot))
+        }
+
+        /** Absolute navigation/layout reload owns the viewport; relative turns are discarded. */
+        fun abandonForAbsoluteJump() {
+            val hadMovement = turnSession.activeToken != null || animJob?.isActive == true || fraction.value != 0f
+            animJob?.cancel()
+            animJob = null
+            turnSnapshots.clear()
+            turnSession.onAbsoluteJump()
+            isDragging.value = false
+            dragFraction.floatValue = 0f
+            eInkFlashAlpha = 0f
+            if (hadMovement) scope.launch { fraction.snapTo(0f) }
+        }
+
+        /** A new touch or backgrounding cancels mid-animation with zero page movement. */
+        fun abandonForInterruption() {
+            val hadActive = turnSession.activeToken != null || animJob?.isActive == true
+            turnSnapshots.clear()
+            turnSession.interruptForTouch()
+            if (hadActive) {
+                animJob?.cancel()
+                animJob = null
+                isDragging.value = false
+                dragFraction.floatValue = 0f
+                eInkFlashAlpha = 0f
+                scope.launch { fraction.snapTo(0f) }
+            }
+        }
+
+        /**
+         * The only place a relative turn changes the committed page. The token must still be the
+         * active one and the screen must still show the frozen "from" snapshot; anything late,
+         * duplicated, cancelled or superseded by an absolute jump returns null from [PageTurnSession.finish].
+         */
+        suspend fun completeTurn(token: PageTurnToken) {
+            val snapshot = turnSnapshots.remove(token.id) ?: return
+            val oldCur = snapshot.current
+            val target = when (token.direction) {
+                PageTurnDirection.Next -> snapshot.next
+                PageTurnDirection.Previous -> snapshot.previous
+            }
+            if (oldCur == null || target == null || currentSlot !== oldCur) {
+                isDragging.value = false
+                fraction.snapTo(0f)
+                return
+            }
+            val commit = turnSession.finish(token) ?: return
+            val crossedChapter = oldCur.chapter.chapterIndex != target.chapter.chapterIndex
+            when (token.direction) {
+                PageTurnDirection.Next -> {
+                    prevSlot = oldCur
+                    currentSlot = target
+                    nextSlot = null
+                }
+                PageTurnDirection.Previous -> {
+                    nextSlot = oldCur
+                    currentSlot = target
+                    prevSlot = null
+                }
+            }
+            chapterIndex = target.chapter.chapterIndex
+            anchorOffset = target.page.startOffset
+            isDragging.value = false
+            fraction.snapTo(0f)
+            val turnSettings = latestTurnSettings
+            if (crossedChapter) {
+                prefetchedNextSlot = null
+                val title = target.chapter.chapterTitle.ifBlank { "第 ${target.chapter.chapterIndex + 1} 章" }
+                chapterBannerText = "进入 $title"
+                chapterBannerSeq += 1
+            }
+            if (turnSettings.pageMode == PageMode.Instant && turnSettings.eInkFlash) {
+                eInkFlashAlpha = if (latestTurnPalette.isDark) 0.18f else 0.16f
+                delay(45)
+                eInkFlashAlpha = 0f
+            }
+            check(commit.target == token.target)
+        }
+
+        fun launchAnimatedTurn(
+            start: PageTurnStart.Started,
+            isFling: Boolean,
+            initialVelocityFractionPerSec: Float,
+        ) {
+            val token = start.token
+            val goal = token.direction.step.toFloat()
+            val startVal = currentFrac()
+            turnSnapshots[token.id] = TurnSnapshot(currentSlot, prevSlot, nextSlot)
+            isDragging.value = false
+            animJob?.cancel()
+            if (latestTurnSettings.pageMode == PageMode.Instant) {
+                animJob = scope.launch { completeTurn(token) }
+                return
+            }
+            val speedNow = latestPageTurnSpeed
+            animJob = scope.launch {
+                fraction.snapTo(startVal)
+                val useSpringVelocity = isFling && abs(initialVelocityFractionPerSec) > 0.25f
+                if (useSpringVelocity) {
+                    val stiffness = when (speedNow) {
+                        PageTurnSpeed.Fast -> 420f
+                        PageTurnSpeed.Medium -> 290f
+                        PageTurnSpeed.Slow -> 200f
+                    }
+                    fraction.animateTo(
+                        targetValue = goal,
+                        animationSpec = spring(dampingRatio = 0.96f, stiffness = stiffness),
+                        initialVelocity = initialVelocityFractionPerSec,
+                    )
+                } else {
+                    val easing = if (isFling || abs(startVal) > 0.02f) PageTurnDragEasing else PageTurnEasing
+                    fraction.animateTo(
+                        targetValue = goal,
+                        animationSpec = tween(
+                            durationMillis = settleDurationMs(
+                                remainingFraction = abs(goal - startVal),
+                                isFling = isFling,
+                                speed = speedNow,
+                            ),
+                            easing = easing,
+                        ),
+                    )
+                }
+                completeTurn(token)
+            }
+        }
+
+        fun resumePendingTurn() {
+            when (val start = turnSession.resumePending()) {
+                is PageTurnStart.Started ->
+                    launchAnimatedTurn(start, isFling = false, initialVelocityFractionPerSec = 0f)
+                else -> Unit
+            }
+        }
+
+        fun requestTurn(direction: PageTurnDirection) {
+            bindTurnSession()
+            when (val start = turnSession.request(direction)) {
+                is PageTurnStart.Started ->
+                    launchAnimatedTurn(start, isFling = false, initialVelocityFractionPerSec = 0f)
+                else -> Unit
+            }
+        }
 
         val pageHash = remember(layoutKey) { layoutKey.paginationHash() }
         LaunchedEffect(pageHash, contentWidthPx, contentHeightPx, reloadToken) {
@@ -322,6 +483,9 @@ fun PagedReader(
                 return@LaunchedEffect
             }
 
+            // Only initial/absolute/layout loads reach this point: a relative turn already
+            // committed keeps existing.chapter matching and returns above. Drop any old turn.
+            abandonForAbsoluteJump()
             val ch = loadChapter(safeChapter, layoutKey) ?: return@LaunchedEffect
             if (!navigationGate.isCurrent(requestId)) return@LaunchedEffect
             val targetPage = withContext(Dispatchers.Default) {
@@ -337,7 +501,6 @@ fun PagedReader(
             if (anchorOffset == Int.MAX_VALUE) anchorOffset = pageObj.startOffset
 
             fraction.snapTo(0f)
-            pendingCommitDir = 0
             currentSlot = PageSlot(ch, targetPage, pageObj)
             prevSlot = null
             nextSlot = null
@@ -467,7 +630,17 @@ fun PagedReader(
             }
         }
 
-        val latestPageTurnSpeed by rememberUpdatedState(settings.pageTurnSpeed)
+        // Whenever the committed page or its frozen neighbors change, refresh the session and
+        // start the single remembered follow-up direction if its target is available now.
+        LaunchedEffect(currentSlot, prevSlot, nextSlot, layoutKey) {
+            bindTurnSession()
+            resumePendingTurn()
+        }
+
+        LaunchedEffect(appPaused) {
+            if (appPaused) abandonForInterruption()
+        }
+
         val latestFlingThreshold by rememberUpdatedState(flingThresholdPxPerSec)
         val latestOnLongPressChar by rememberUpdatedState(onLongPressChar)
         val latestActiveSelection by rememberUpdatedState(activeSelection)
@@ -476,136 +649,17 @@ fun PagedReader(
         val latestHeaderReserve by rememberUpdatedState(headerReserve)
         val latestBodyTopPad by rememberUpdatedState(bodyTopPad)
 
-        suspend fun commitTurn(dir: Int) {
-            val target = if (dir == -1) nextSlot else prevSlot
-            val oldCur = currentSlot
-            if (target == null || oldCur == null) {
-                isDragging.value = false
-                fraction.snapTo(0f)
-                return
-            }
-            val crossedChapter = oldCur.chapter.chapterIndex != target.chapter.chapterIndex
-            if (dir == -1) {
-                prevSlot = oldCur
-                currentSlot = target
-                nextSlot = null
-            } else {
-                nextSlot = oldCur
-                currentSlot = target
-                prevSlot = null
-            }
-            chapterIndex = target.chapter.chapterIndex
-            anchorOffset = target.page.startOffset
-            isDragging.value = false
-            fraction.snapTo(0f)
-            if (crossedChapter) {
-                prefetchedNextSlot = null
-                val title = target.chapter.chapterTitle.ifBlank { "第 ${target.chapter.chapterIndex + 1} 章" }
-                chapterBannerText = "进入 $title"
-                chapterBannerSeq += 1
-            }
-            if (settings.pageMode == PageMode.Instant && settings.eInkFlash) {
-                eInkFlashAlpha = if (palette.isDark) 0.18f else 0.16f
-                delay(45)
-                eInkFlashAlpha = 0f
-            }
-        }
-
-        suspend fun flushPendingTurn() {
-            val dir = pendingCommitDir
-            if (dir != 0) {
-                pendingCommitDir = 0
-                commitTurn(dir)
-            }
-        }
-
-        fun animateTurn(dir: Int, isFling: Boolean, initialVelocityFractionPerSec: Float = 0f) {
-            val target = if (dir == -1) nextSlot else prevSlot
-            if (target == null) {
-                animJob?.cancel()
-                animJob = scope.launch {
-                    pendingCommitDir = 0
-                    val startVal = currentFrac()
-                    isDragging.value = false
-                    fraction.snapTo(startVal)
-                    fraction.animateTo(
-                        targetValue = 0f,
-                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
-                        initialVelocity = initialVelocityFractionPerSec,
-                    )
-                }
-                return
-            }
-            if (settings.pageMode == PageMode.Instant) {
-                animJob?.cancel()
-                animJob = scope.launch {
-                    pendingCommitDir = 0
-                    commitTurn(dir)
-                }
-                return
-            }
-            val wasAnimating = animJob?.isActive == true
-            val isChainTap = wasAnimating && !isFling && abs(initialVelocityFractionPerSec) < 0.05f
-            val goal = dir.toFloat()
-            val prevJob = animJob
-            val startVal = currentFrac()
-            animJob = scope.launch {
-                prevJob?.cancel()
-                flushPendingTurn()
-                isDragging.value = false
-                fraction.snapTo(startVal)
-                val actualTarget = if (dir == -1) nextSlot else prevSlot
-                if (actualTarget == null) {
-                    fraction.animateTo(0f, spring(dampingRatio = 0.88f, stiffness = 420f))
-                    return@launch
-                }
-                pendingCommitDir = dir
-                val remaining = abs(goal - fraction.value)
-                val speedNow = latestPageTurnSpeed
-                val useSpringVelocity = isFling && abs(initialVelocityFractionPerSec) > 0.25f
-                if (useSpringVelocity) {
-                    val stiffness = when (speedNow) {
-                        PageTurnSpeed.Fast -> 420f
-                        PageTurnSpeed.Medium -> 290f
-                        PageTurnSpeed.Slow -> 200f
-                    }
-                    fraction.animateTo(
-                        targetValue = goal,
-                        animationSpec = spring(dampingRatio = 0.96f, stiffness = stiffness),
-                        initialVelocity = initialVelocityFractionPerSec,
-                    )
-                } else {
-                    val easing = if (isFling || abs(startVal) > 0.02f) PageTurnDragEasing else PageTurnEasing
-                    fraction.animateTo(
-                        targetValue = goal,
-                        animationSpec = tween(
-                            durationMillis = settleDurationMs(
-                                remainingFraction = remaining,
-                                isFling = isFling,
-                                speed = speedNow,
-                                isChainTap = isChainTap,
-                            ),
-                            easing = easing,
-                        ),
-                    )
-                }
-                pendingCommitDir = 0
-                commitTurn(dir)
-            }
-        }
-
         SideEffect {
             navigator.forward = {
                 curlTouchY.floatValue = navigator.nextTurnTouchY.coerceIn(0.08f, 0.92f)
-                animateTurn(-1, isFling = false)
+                requestTurn(PageTurnDirection.Next)
             }
             navigator.backward = {
                 curlTouchY.floatValue = navigator.nextTurnTouchY.coerceIn(0.08f, 0.92f)
-                animateTurn(1, isFling = false)
+                requestTurn(PageTurnDirection.Previous)
             }
             navigator.jumpToChapter = { index ->
-                animJob?.cancel()
-                pendingCommitDir = 0
+                abandonForAbsoluteJump()
                 navigationRequestId = navigationGate.begin()
                 val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
                 currentSlot = null
@@ -618,8 +672,7 @@ fun PagedReader(
                 scope.launch { fraction.snapTo(0f) }
             }
             navigator.jumpToChapterOffset = { index, charOffset ->
-                animJob?.cancel()
-                pendingCommitDir = 0
+                abandonForAbsoluteJump()
                 navigationRequestId = navigationGate.begin()
                 val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
                 currentSlot = null
@@ -632,8 +685,7 @@ fun PagedReader(
                 scope.launch { fraction.snapTo(0f) }
             }
             navigator.jumpToChapterPage = { index, pageIdx ->
-                animJob?.cancel()
-                pendingCommitDir = 0
+                abandonForAbsoluteJump()
                 navigationRequestId = navigationGate.begin()
                 val target = index.coerceIn(0, (readyChapterCount - 1).coerceAtLeast(0))
                 currentSlot = null
@@ -649,14 +701,7 @@ fun PagedReader(
         val dragModifier = Modifier.pointerInput(settings.pageMode, isVertical) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                if (animJob?.isActive == true) {
-                    animJob?.cancel()
-                    if (pendingCommitDir != 0) {
-                        val dir = pendingCommitDir
-                        pendingCommitDir = 0
-                        scope.launch { commitTurn(dir) }
-                    }
-                }
+                abandonForInterruption()
 
                 val velocityTracker = VelocityTracker()
                 velocityTracker.addPosition(down.uptimeMillis, down.position)
@@ -755,7 +800,10 @@ fun PagedReader(
                             axisRejected = true
                             return@drag
                         }
-                        if (primaryAbs > touchSlop) dragging = true
+                        if (primaryAbs > touchSlop) {
+                            dragging = true
+                            turnSession.beginDrag()
+                        }
                     }
                     if (dragging) {
                         change.consume()
@@ -773,6 +821,7 @@ fun PagedReader(
                         val nextFrac = if (hasTarget) raw.coerceIn(-1f, 1f) else rubberBandFraction(raw)
                         if (!isDragging.value) isDragging.value = true
                         dragFraction.floatValue = nextFrac
+                        turnSession.dragTo(nextFrac)
                     }
                 }
 
@@ -784,16 +833,22 @@ fun PagedReader(
                 val velFracPerSec = axisVelocity / span
                 val curFrac = if (isDragging.value) dragFraction.floatValue else fraction.value
                 val flingThreshold = latestFlingThreshold
-                val dir = if (!finished) 0 else settleDirection(curFrac, axisVelocity, flingThreshold)
+                val start = if (finished) {
+                    turnSession.endDrag(axisVelocity, flingThreshold)
+                } else {
+                    turnSession.cancelDrag()
+                    null
+                }
 
-                if (dir != 0 && (if (dir == -1) nextSlot != null else prevSlot != null)) {
-                    val isFling = (dir == -1 && axisVelocity < -flingThreshold) ||
-                        (dir == 1 && axisVelocity > flingThreshold)
-                    animateTurn(dir, isFling = isFling, initialVelocityFractionPerSec = velFracPerSec)
+                if (start is PageTurnStart.Started) {
+                    val isFling = (start.token.direction == PageTurnDirection.Next &&
+                        axisVelocity < -flingThreshold) ||
+                        (start.token.direction == PageTurnDirection.Previous &&
+                            axisVelocity > flingThreshold)
+                    launchAnimatedTurn(start, isFling = isFling, initialVelocityFractionPerSec = velFracPerSec)
                 } else {
                     animJob?.cancel()
                     animJob = scope.launch {
-                        pendingCommitDir = 0
                         isDragging.value = false
                         fraction.snapTo(curFrac)
                         fraction.animateTo(
@@ -938,3 +993,10 @@ fun PagedReader(
         }
     }
 }
+
+/** N03 frozen screens for one in-flight relative turn; never mutated while animating. */
+private data class TurnSnapshot(
+    val current: PageSlot?,
+    val previous: PageSlot?,
+    val next: PageSlot?,
+)

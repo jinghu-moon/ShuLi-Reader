@@ -836,6 +836,7 @@ fun ReaderScreen(
                     currentChapterPageIndex = currentChapterPageIndex,
                     currentChapterPageCount = currentChapterPageCount,
                     navigator = navigator,
+                    appPaused = isAppPaused,
                     onPaginationSpecChanged = { hash, metrics, spec, bodySizePx, contentWidthPx ->
                         pageCountReq = PageCountRequest(hash, metrics, spec, bodySizePx, contentWidthPx)
                     },
