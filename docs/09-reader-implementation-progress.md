@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：C06 重分章与手工修正
 - **最后完成**：C05 同一份识别规格（JVM 2 项 + 真机 1 项通过）
-- **最后代码提交**：`c87a298f94470999d3325b2433ff13caead20759`（C04），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：C05 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01–C04 已提交推送
+- **最后代码提交**：`051f5d16ce01b4a6074191dad7141592bffc95c2`（C05），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C05 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -188,8 +188,9 @@
 
 ## C05 提交记录
 
-- 提交：待推送后登记
+- 提交：`051f5d16ce01b4a6074191dad7141592bffc95c2`
 - 说明：`feat(toc): 完成 C05 同一份识别规格`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/051f5d16ce01b4a6074191dad7141592bffc95c2>
 - 证据：JVM `SegmentationSpecTest` 2 项红转绿；真机 `SegmentationSpecDeviceTest.previewUsesAppliedSpec` 1 项通过（`build/acceptance/20270101T132309Z-device-SegmentationSpecDeviceTest`）；全量门禁 281 项、8 skip、0 fail（`build/acceptance/20270101T132336Z-normal`）
 
 ## 任务状态
@@ -266,7 +267,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- C05：`app/src/main/kotlin/com/shuli/reader/data/SegmentationSpec.kt`、`app/src/test/kotlin/com/shuli/reader/data/SegmentationSpecTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/SegmentationSpecDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。C05 已提交推送；C06 尚未开始，下一轮先写 `staleStructureDraftCannotCommit` JVM+设备测试。
 
 ## 已完成实现
 
