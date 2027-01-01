@@ -243,7 +243,7 @@ python tools/check_reader.py --v3
 
 扩展 `TxtImportRulesTest`、`TextPreprocessorTest`、`NovelInputTest`。配合 `BookOpener`、`TxtImportScanner`、`WifiTransferServer` 和 `TextProfileAnalyzer`，新增 `StreamingImportTest`。
 
-- [ ] **I01 单次打开和样本回放**　J+D · `singleUseSourceReplaysProbeBytes` · 前置 S01、A02
+- [x] **I01 单次打开和样本回放**　J+D · `singleUseSourceReplaysProbeBytes` · 前置 S01、A02
   - **红**　内容提供方只允许打开一次，在样本尾截断 UTF-8 或 GB18030 字符。
   - **绿**　探测头部后把原样本交回同一解码流，BOM 优先。覆盖 UTF-8、GB18030、带或不带 BOM 的 UTF-16LE 与 BE。
   - **重构与复验**　分离探测和解码。用文件、SAF、批量扫描和本地 Wi-Fi 导入同一输入，断言首字无重漏、换行和章节一致。

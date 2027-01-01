@@ -1,7 +1,7 @@
 package reader.layout
 
 import java.io.File
-import java.io.InputStream
+import java.io.Reader
 
 /** 打开一本书的入口：有效缓存直接用，没有就后台建库并立刻返回。 */
 object BookOpener {
@@ -25,22 +25,25 @@ object BookOpener {
         return Opened(book, false, job)
     }
 
-    /** 从任意输入流建库（如 Android SAF Uri），不需要先把源文件拷贝一份到磁盘。 */
-    fun buildFromStream(
+    /**
+     * 从已探测并回放的单次解码 Reader 建库（如 Android SAF Uri），不需要先把源文件拷贝
+     * 一份到磁盘，也不得为建库再次打开来源。
+     */
+    fun buildFromReader(
         cache: File,
         fp: SourceFingerprint,
         profile: TextPreprocessor.Profile,
         pre: TextPreprocessor,
         rulesVersion: Int,
-        openStream: () -> InputStream,
+        openReader: () -> Reader,
         onComplete: ((ChapterFile) -> Unit)? = null,
         onFinished: ((Result<ChapterFile>) -> Unit)? = null,
     ): Opened {
         val (book, writer) = ChapterFile.startBuilding(cache, fp, rulesVersion)
         val job = Thread({
             try {
-                openStream().use { input ->
-                    pre.process(input, profile, writer)
+                openReader().use { reader ->
+                    pre.process(reader, profile, writer)
                 }
                 writer.complete()
                 onComplete?.invoke(book)

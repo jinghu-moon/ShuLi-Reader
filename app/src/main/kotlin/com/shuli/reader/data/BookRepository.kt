@@ -26,11 +26,8 @@ import reader.layout.GlobalSearchHit
 import reader.layout.SourceFingerprint
 import reader.layout.TextPreprocessor
 import reader.layout.TocRule
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.InputStream
-import java.io.SequenceInputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -165,43 +162,39 @@ class BookRepository(context: Context) {
             val pre = TextPreprocessor(options)
             val rulesVersion = rulesVersionFor(mergeHardWraps)
 
-            val sampleBuf = ByteArray(TextPreprocessor.SAMPLE_LIMIT)
-            var got = 0
-            var eof = false
-            val firstStream = appContext.contentResolver.openInputStream(uri)
-                ?: error("无法读取所选文件")
+            val source = SingleUseTextSource(
+                open = {
+                    appContext.contentResolver.openInputStream(uri)
+                        ?: error("无法读取所选文件")
+                },
+                probeLimit = TextPreprocessor.SAMPLE_LIMIT,
+            )
             var ownershipTransferred = false
+            val probed = source.openProbed()
             try {
-                while (got < sampleBuf.size) {
-                    val r = firstStream.read(sampleBuf, got, sampleBuf.size - got)
-                    if (r < 0) {
-                        eof = true
-                        break
-                    }
-                    got += r
-                }
-                if (eof) firstStream.close()
-                require(got > 0) { "文件内容为空" }
-
-                val profile = pre.analyzeBytes(sampleBuf, got, truncated = !eof)
+                val probeBytes = probed.probeBytes
+                require(probeBytes.isNotEmpty()) { "文件内容为空" }
+                val probeText = String(
+                    probeBytes,
+                    probed.bomBytes,
+                    probeBytes.size - probed.bomBytes,
+                    probed.charset,
+                )
+                val profile = pre.analyzeText(probeText, probed.charset, truncated = probed.probeTruncated)
                 val id = "book-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
                 val cacheFile = File(root, "$id.slb")
-                val fileSize = if (eof) got.toLong() else maxOf(reportedSize, got.toLong())
+                val got = probeBytes.size.toLong()
+                val fileSize = if (probed.probeTruncated) maxOf(reportedSize, got) else got
                 val doneDeferred = CompletableDeferred<Result<ChapterFile>>()
                 indexingDeferreds[id] = doneDeferred
 
-                ownershipTransferred = !eof
-                val opened = BookOpener.buildFromStream(
+                val opened = BookOpener.buildFromReader(
                     cache = cacheFile,
                     fp = SourceFingerprint(fileSize, 0L),
                     profile = profile,
                     pre = pre,
                     rulesVersion = rulesVersion,
-                    openStream = {
-                        // 复用已打开的首个流与已读取的 1 MiB 样本缓冲，避免二次 openInputStream 与重复读取
-                        val prefix = ByteArrayInputStream(sampleBuf, 0, got)
-                        if (eof) prefix else SequenceInputStream(prefix, firstStream)
-                    },
+                    openReader = { probed.openReader() },
                     onComplete = { finished ->
                         ioScope.launch {
                             stateMutex.withLock {
@@ -229,6 +222,7 @@ class BookRepository(context: Context) {
                         doneDeferred.complete(result)
                     },
                 )
+                ownershipTransferred = true
 
                 val chapterFile = opened.book
                 val ready = chapterFile.awaitChapter(0, 15_000)
@@ -237,6 +231,7 @@ class BookRepository(context: Context) {
                     chapterFile.abort()
                     opened.job?.join(5_000)
                     chapterFile.close()
+                    runCatching { probed.close() }
                     cacheFile.delete()
                     indexingDeferreds.remove(id)
                     throw cause ?: IllegalArgumentException("文件内容为空或无法解析")
@@ -269,7 +264,7 @@ class BookRepository(context: Context) {
                 book
             } catch (e: Throwable) {
                 if (!ownershipTransferred) {
-                    try { firstStream.close() } catch (_: Exception) {}
+                    runCatching { probed.close() }
                 }
                 throw e
             }
