@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
 - **当前任务**：I03 原文规范化边界
 - **最后完成**：I02 坏字节和编码重选（JVM 3 项 + 真机 1 项通过）
-- **最后代码提交**：`f59fa29d72a90376eb49550f0e7b5b85e237c008`（I01），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：I02 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01 已提交推送
+- **最后代码提交**：`6a3a713ba037a8888adc1485156d4388c4583a7b`（I02），已推送 `origin/main`；其后为文档续作记录
+- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I02 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -125,8 +125,9 @@
 
 ## I02 提交记录
 
-- 提交：待推送后登记
+- 提交：`6a3a713ba037a8888adc1485156d4388c4583a7b`
 - 说明：`feat(import): 完成 I02 坏字节诊断与编码重选`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/6a3a713ba037a8888adc1485156d4388c4583a7b>
 - 证据：JVM `ImportDecodeSessionTest` 3 项红转绿；真机 `ImportDecodeDeviceTest.decodeFailureIsNotEof` 1 项红转绿（`build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`）；全量门禁 261 项、8 skip、0 fail（`build/acceptance/20270101T124915Z-normal`）
 
 ## 任务状态
@@ -191,7 +192,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- I02：`app/src/main/kotlin/com/shuli/reader/data/ImportDecodeSession.kt`、`app/src/test/kotlin/com/shuli/reader/data/ImportDecodeSessionTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ImportDecodeDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。I02 已提交推送；I03 尚未开始，下一轮先写 `originalTextKeepsJoinersAndWhitespace` JVM 测试。
 
 ## 已完成实现
 
