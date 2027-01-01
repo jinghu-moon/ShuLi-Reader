@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：C04 无标题回退
-- **最后完成**：C03 真实章节不按字数拆分（JVM 2 项通过；含桌面性能计数）
+- **当前任务**：C05 同一份识别规格
+- **最后完成**：C04 无标题回退（JVM 2 项通过）
 - **最后代码提交**：`902b1ef261ab8deba1bf1452a4bed0e24ca4b872`（C03），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C03 已提交推送
+- **工作区**：C04 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01–C03 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -179,6 +179,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/902b1ef261ab8deba1bf1452a4bed0e24ca4b872>
 - 证据：JVM `ChapterSegmentationTest` 2 项红转绿（`recognizedLongChapterKeepsIdentity`、`massiveSingleChapterStreamsWithoutSplitting`）；41,500,000 码元流式处理实测 302 ms；全量门禁 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；J+P 无新增真机项
 
+## C04 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(toc): 完成 C04 无标题回退`
+- 证据：JVM `TocFallbackTest` 2 项红转绿（`noTocDecisionWaitsForSeal`、`fallbackSectionsPreferParagraphThenSentenceThenSafeGraphemeBoundary`）；全量门禁 279 项、8 skip、0 fail（`build/acceptance/20270101T132003Z-normal`）；J 级无新增真机项
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -213,13 +219,14 @@
 | C01 容忍编号空白 | 已完成（J） | `ChapterMatchView` 1:1 匹配视图（全角数字/横向空白规范化、修剪后候选范围与长度）；`ChapterTitles.matches` 压缩视图；`TextPreprocessor`/`TocRuleStore.preview`/`chooseTocRule` 共用候选与规范化并映回原行；内置规则允许 `第` 后/数字间/单位前空白不跨行，补序言/尾声/番外空白形式；JVM `ChapterSpacingTest` 红转绿，覆盖 6949–6951、缩进长度、特殊标题、正文引用、换卷重置与相邻标题不吞并；JVM 全量 273 项、8 skip、0 fail（`build/acceptance/20270101T131047Z-normal`）；无新增真机项 |
 | C02 重复标题组 | 已完成（J） | `ChapterHeadingGrouping`/`ChapterHeadingGrouper`：规范化标题键（全角数字/空白/前导零/分隔符/副标题标点）仅合并相邻、同卷、等价且前一标题无有效正文的标题，保留全部逻辑章与源范围，同卷同号未合并报冲突待复核，特殊标题独立；JVM `ChapterGroupingTest` 2 项红转绿（`adjacentEquivalentHeadingsOnly` 12→9 组；相邻 0001 合并、第 3 章异副标题冲突、第 5 章各有正文不合并、隔卷不冲突、链式合并且 ID 顺序不变）；实书第 10/11、93/94 行仅本地读取核对模式并以合成标题覆盖，未入库真实原文；JVM 全量 275 项、8 skip、0 fail（`build/acceptance/20270101T131346Z-normal`）；无新增真机项 |
 | C03 真实章节不按字数拆分 | 已完成（J+P，桌面 JVM 流式证据） | `ChapterSegmentation`/`LongChapterSegmenter`：标题行结束即 `ChapterOpened`（不等整章/封存），下一标题/finish 关闭；章范围/正文范围按绝对 UTF‑16 偏移无缝覆盖，长前言与无标题全文成前言章；>25k 仅 `suspectedMissingHeading` 不续章；稳定 ID `ch-N`；JVM `ChapterSegmentationTest` 2 项红转绿（10k/30k/500k/2M 单章 1 个身份；长前言+短长短 4 章按 1/17/4096/全文切块范围覆盖，首章提前开放，旧 v2 仍拆 30k 章；流式 13M+28.5M 码元单章保持 1 章，实测 302 ms）；JVM 全量 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；无新增真机项 |
-| C04–Z04 | 未开始 | 阶段 2 继续；C04 先写 `noTocDecisionWaitsForSeal` JVM 测试，前置 C03、I06 |
+| C04 无标题回退 | 已完成（J） | `TocFallback`：发现标题优先、零命中未封存不决定、后半本标题覆盖按节请求并提示替换；封存零标题可按整篇或显式 10k 虚拟节；段落尾/句尾/安全字素边界切点，避免拆代理对/组合音标/ZWJ emoji；虚拟节 `virtual=true` 不导出、范围连续、原文长度不变；JVM `TocFallbackTest` 2 项红转绿，覆盖 35k 四节、60k 六节、段尾/句尾/emoji 优先级；JVM 全量 279 项、8 skip、0 fail（`build/acceptance/20270101T132003Z-normal`）；无新增真机项 |
+| C05–Z04 | 未开始 | 阶段 2 继续；C05 先写 `previewUsesAppliedSpec` JVM+设备测试，前置 C01、S05 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**277 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T131807Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**279 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T132003Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
@@ -231,7 +238,7 @@
 - I05 新增真机证据：`StablePrefixImportDeviceTest.firstWindowDoesNotWaitForChapterEnd` 通过，归档 `build/acceptance/20270101T125732Z-device-StablePrefixImportDeviceTest`
 - I06 新增真机证据：`ImportTransactionDeviceTest` 2 项通过，归档 `build/acceptance/20270101T130259Z-device-ImportTransactionDeviceTest`；schema v3 后 S03/S05/S06 回归通过，归档 `build/acceptance/20270101T130323Z-device-ContentMetadataDeviceTest`、`build/acceptance/20270101T130326Z-device-ContentPositionDeviceTest`、`build/acceptance/20270101T130328Z-device-ShelfBindingDeviceTest`
 
-> 当前 277 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项与 C03 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 279 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项、C03 的 2 项与 C04 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -250,7 +257,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。C03 已提交推送；C04 尚未开始，下一轮先写 `noTocDecisionWaitsForSeal` JVM 测试。
+- C04：`app/src/main/kotlin/com/shuli/reader/data/TocFallback.kt`、`app/src/test/kotlin/com/shuli/reader/data/TocFallbackTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -282,6 +289,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - C01 章节匹配：`ChapterMatchView` 规范化匹配视图与修剪后候选；`ChapterTitles`/`TextPreprocessor`/`TocRuleStore`/`chooseTocRule` 统一候选范围、长度与映回；内置规则支持编号内横向空白与全角数字
 - C02 重复标题：`ChapterHeadingGrouper` 规范化标题键、仅相邻无正文等价合并、保留全部逻辑章/源范围、同卷同号未合并冲突待复核
 - C03 逻辑章分段：`LongChapterSegmenter` 标题行即开章/下一标题或 finish 关闭、源偏移无缝覆盖、长章仅疑似漏章、稳定 ID；旧 v2 续章隔离
+- C04 无标题回退：`NoTocFallback` 等待封存、标题优先、整篇/显式 10k 虚拟节、段尾→句尾→安全字素切点、虚拟节不导出与替换提示
 
 ## 尚未完成的重构
 
@@ -306,7 +314,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 为 C04「无标题回退」写 `noTocDecisionWaitsForSeal` JVM 测试：早期零命中不得判定无目录，后半本出现章名时改用标题；扫描封存后才在整篇/按节间决定；显式 10,000 字分节按段尾→句尾→安全字素边界选切点，覆盖 35k 无标点四节、60k 单段，原文长度不变、四节均无真实标题、虚拟节不进入导出、显式替换已有目录先提示
+1. 为 C05「同一份识别规格」写 `previewUsesAppliedSpec` JVM+设备测试：初导、抽样、全文预览、应用和重开共用 `SegmentationSpec`，默认整行与显式捕获组一致提取；手动规则优先、非法正则/长度边界/匹配范围/规则变化/无效捕获均覆盖；抽样只报扫描范围不能提交为全文
 
 ## 重要架构决策
 
