@@ -163,7 +163,7 @@ python tools/check_reader.py --v3
 
 对应 01 §3、§6，03 §4，06 §1。入口为 `ReaderScreen`、`PagedReader`、`ReaderVerticalView`、`ReadingStatsStore`。新增 `ReaderSessionTest`、`ReaderNavigationDeviceTest`，复用 `ReaderPrefetchTest` 和 `ReadingStatsTest`。
 
-- [ ] **N01 定义源坐标**　J · `sourceAnchorsSurviveRechaptering` · 前置 A02
+- [x] **N01 定义源坐标**　J · `sourceAnchorsSurviveRechaptering` · 前置 A02
   - **红**　在“甲、乙、丙”三行改变章界，若丙从 UTF-16 偏移 4 移走则失败。
   - **绿**　建立 TextAnchor、左闭右开区间和边界亲和。以 Long 表示全书坐标，先用 v2 适配器喂入会话。
   - **重构与复验**　把像素和局部 Int 隔离在窗口。覆盖空书、末端、负值、重复上下文和超 Int 偏移。

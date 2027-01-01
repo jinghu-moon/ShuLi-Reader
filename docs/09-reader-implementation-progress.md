@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 1（阅读导航与进度）
-- **当前任务**：N01 定义源坐标
-- **最后完成**：A08 旧版校对导出（JVM 4 项 + 真机 2 项通过）
+- **当前任务**：N02 同章绝对跳转
+- **最后完成**：N01 定义源坐标（`SourcePosition.kt` + `SourceAnchorTest`）
 - **Git HEAD**：`9806377ac6ce57f39fcbdc48532d3c7ec8fcb075`，与 `origin/main` 一致
-- **工作区**：提交前阶段 0 工作区为干净状态；阶段 1 改动尚未开始
+- **工作区**：阶段 0 已提交；阶段 1 的 N01 改动待提交（`SourcePosition.kt`、`SourceAnchorTest.kt`、08/09 更新）
 
 ## 阶段 0 提交记录
 
@@ -30,13 +30,14 @@
 | A06 建立首屏与翻页基线 | 已完成（10 次/100 次审计基线；30/500 复跑未完成，记为缺口） | `:benchmark` 模块、`ReadablePageContract`、`FirstReadableFrameProbe`、4 项 Macrobenchmark 与 `tools/run_benchmark.py`；归档 `build/acceptance/a06-benchmark-final2`。设备被其他应用前台占用后 30/500 复跑中止，未把该次记为通过；TTID/帧/探针口径见 02 §6.3 |
 | A07 注入并发与故障 | 已完成 | `FaultInjection.kt`、`OrderedFailureTest.kt`（5 项 JVM）、`OrderedFailureDeviceTest.kt`（真机 1 项）；JVM 5/5、设备 `OK (1 test)`，证据 `build/acceptance/a07-final-20270101T160402Z`、`build/acceptance/20270101T080039Z-device-OrderedFailureDeviceTest` |
 | A08 守住旧校对出口 | 已完成 | `LegacyV2Exit.kt` 4 项 JVM 通过；`LegacyV2Archive.kt` + `ProfilePage`/`BackupRestoreSheet` 旧版导出入口已接入；真机 2 项通过（`editedBookWithoutSourceCanExitV2`、`legacyLibraryArchiveIncludesCurrentTextAndManifest`），报告 `build/acceptance/20270101T090002Z-device-LegacyV2ExitDeviceTest`；SAF 目标选择为人工入口，未把 API/设备测试等同于人工操作 |
-| N01–Z04 | 未开始 | 阶段 0 已提交；按 08 依赖顺序推进，首个任务 N01 |
+| N01 定义源坐标 | 已完成（J） | `SourcePosition.kt`：`TextAnchor`、左闭右开 `SourceRange`、`AnchorAffinity`、`ChapterSpan`/`SourceAnchorIndex`（Long 偏移 + 二分定位）；`SourceAnchorTest` 4 项红绿，覆盖重分章、空章、末界、超 Int 与非法输入 |
+| N02–Z04 | 未开始 | N02 依赖 N01、A07；下一项开始前先写失败测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：124 个本地链接全部通过（加入 09 与新增引用后）
 - 工具单测：46 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：188 项，8 项 v3 验收跳过，0 失败；归档 `build/acceptance/20270101T084951Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**192 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T090652Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；`deviceSuiteActuallyRuns`（1 项）、`orderedFailuresAreObservable`（1 项）、A08 旧版导出 2 项均通过
 
@@ -59,7 +60,8 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。阶段 0 已提交；阶段 1 将从 N01 新建测试与生产代码，完成后单独提交。
+- 新增：`app/src/main/kotlin/reader/layout/SourcePosition.kt`、`app/src/test/kotlin/reader/layout/SourceAnchorTest.kt`
+- 更新：`docs/08-reader-tdd-plan.md`（勾选 N01）、`docs/09-reader-implementation-progress.md`
 
 ## 已完成实现
 
