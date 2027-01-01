@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：S03 元数据事务
-- **最后完成**：S02 连续正文与校验（J 6 项通过）
+- **当前任务**：S04 租约和并发
+- **最后完成**：S03 元数据事务（真机 SQLite 3 项通过）
 - **最后代码提交**：`e6dd5a2816936293c18d29923c3c49a1e78c0504`（S02），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01/S02 已提交推送
+- **工作区**：S03 改动与 02/08/09 更新待提交；阶段 0–1 与 S01/S02 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -109,15 +109,17 @@
 | N07 同句换版式 | 已完成（J+D，v2 页/段锚点组合） | `RelayoutFocusSession` 首次变更锁定焦点、900 ms burst 合并、旧 generation 拒绝与取消恢复；分页按冻结锚点 `pageOf`、滚动重定位焦点段落；JVM `RelayoutFocusSessionTest` 6 项通过；真机 `relayoutKeepsOriginalFocus` 1 项通过，归档 `build/acceptance/20270101T114701Z-device-ReaderRelayoutFocusDeviceTest`；JVM 全量 237 项、8 skip、0 fail（`build/acceptance/20270101T114939Z-normal`）；阶段 1 累计 10 个设备套件通过，A05 竞态修复后重跑归档 `build/acceptance/20270101T114915Z-device-ReaderDeviceSuiteTest` |
 | S01 范围读契约 | 已完成（J） | `TextSnapshot`/`TextRangeSource`/`BoundedTextSnapshot`/`TextSnapshotCursor`/`TextSnapshotTruncatedException`；开放尾 0、封存尾 -1、短读实量、溢出安全与截断异常；JVM `TextSnapshotContractTest` 7 项通过；JVM 全量 244 项、8 skip、0 fail（`build/acceptance/20270101T120230Z-normal`） |
 | S02 连续正文与校验 | 已完成（J+P 计数证据） | `TextContentFile`：40 字节头 + 分块 SHA-256 表 + UTF-16LE 正文 + 84 字节尾（整文/源摘要与封存长度）；热开不扫正文、窗口读取校验触及块、`verifyAll` 全量校验；JVM `TextContentFileTest` 6 项通过（含 `rangeReadRejectsCorruptedMiddle`）；JVM 全量 250 项、8 skip、0 fail（`build/acceptance/20270101T120525Z-normal`） |
-| S03–Z04 | 未开始 | 阶段 2 继续；S03 先写 `revisionRootPublishesOnce` 设备 SQLite 测试 |
+| S03 元数据事务 | 已完成（D） | `ContentMetadataStore`：schema v2 全部核心表与索引、私有路径/文件已提交上界/片段与章节连续性校验、`publishRoot` 事务 CAS、`readRoot` 一致快照、v1→v2 迁移；真机 `ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`；负对照移除两级 CAS 后 `revisionRootPublishesOnce` 失败，恢复复验通过；JVM 250 项、8 skip、0 fail（`build/acceptance/20270101T121857Z-normal`） |
+| S04–Z04 | 未开始 | 阶段 2 继续；S04 先写 `leasedReadersSurviveEviction` JVM+设备测试 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**250 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T120525Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**250 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T121857Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
+- S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
 
 > 当前 250 项已包含 N01–N07 的 49 项与 S01/S02 的 13 项 JVM 测试；8 项 v3 验收在 v2 上按设计跳过。
 
@@ -138,7 +140,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。S02 已提交推送；S03 尚未开始，下一轮先写 `revisionRootPublishesOnce` 设备 SQLite 测试。
+- S03：`app/src/main/kotlin/com/shuli/reader/data/ContentMetadataStore.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ContentMetadataDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -157,6 +159,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - N07 换版式：`RelayoutFocusSession`、版式设置 burst 与 900 ms 收束、分页冻结焦点 `pageOf`、滚动焦点段重定位；后台进度/完成写入对已清除库目录容错
 - S01 范围读：`TextSnapshot` 契约与 `BoundedTextSnapshot`/`TextSnapshotCursor`，为 S02 连续正文文件提供统一读取边界
 - S02 连续正文：`.slb3` 固定头/校验表/UTF-16LE 正文/尾摘要格式，热开只读头尾、窗口校验触及块、`verifyAll` 全量校验；源字节与正文摘要分离
+- S03 元数据：隔离的平台 SQLite `ContentMetadataStore`（v2 全核心表/索引、外键与 CHECK、短事务 CAS 根发布、一致性 `readRoot`、v1→v2 迁移）
 
 ## 尚未完成的重构
 
@@ -176,7 +179,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 先阅读 03 §2.1 与 07 的 SQLite 约束，再为 S03 写 `revisionRootPublishesOnce` 设备 SQLite 测试，实现 books/content_files/content_revisions/content_pieces 等表与短事务根发布
+1. 为 S04「租约和并发」写 `leasedReadersSurviveEviction` JVM+设备测试，覆盖窗口替换根/LRU/删除/压实、每书串行写、取消只释放一次与旧读者见一致旧值
 
 ## 重要架构决策
 
