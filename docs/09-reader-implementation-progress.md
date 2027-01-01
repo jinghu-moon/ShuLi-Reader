@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：C03 真实章节不按字数拆分
-- **最后完成**：C02 重复标题组（JVM 2 项通过）
+- **当前任务**：C04 无标题回退
+- **最后完成**：C03 真实章节不按字数拆分（JVM 2 项通过；含桌面性能计数）
 - **最后代码提交**：`ee40d51f2200e98512eb19a5d7fe533387b81f81`（C02），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S06、I01–I06、C01–C02 已提交推送
+- **工作区**：C03 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01–I06、C01–C02 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -172,6 +172,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/ee40d51f2200e98512eb19a5d7fe533387b81f81>
 - 证据：JVM `ChapterGroupingTest` 2 项红转绿（`adjacentEquivalentHeadingsOnly` 等）；全量门禁 275 项、8 skip、0 fail（`build/acceptance/20270101T131346Z-normal`）；J 级无新增真机项
 
+## C03 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(toc): 完成 C03 真实章节不按字数拆分`
+- 证据：JVM `ChapterSegmentationTest` 2 项红转绿（`recognizedLongChapterKeepsIdentity`、`massiveSingleChapterStreamsWithoutSplitting`）；41,500,000 码元流式处理实测 302 ms；全量门禁 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；J+P 无新增真机项
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -205,13 +211,14 @@
 | I06 取消、重试与封存 | 已完成（J+D） | `ContentImportTransaction` + SQLite schema v3 `import_drafts`：草稿独立持久化、`beginOrResume` 来源核对/重建/续作、`ImportFaultPoint` 样本/正文/校验/切根故障注入保留旧根、`cancel` 保留草稿、`TextContentFiles.writeFromNormalizedFile` 有界流式封存、`verifyAll` 后由 `commitImportedBook` 单事务登记文件+修订+结构+根 CAS、成功清理且二次 finalize 不重发、根已是目标时恢复清理；真机 `ImportTransactionDeviceTest` 2 项、JVM `ContentImportTransactionTest` 2 项通过（负对照切根前故障后移导致活动根被改、测试失败后恢复）；真机归档 `build/acceptance/20270101T130259Z-device-ImportTransactionDeviceTest`；S03/S05/S06 真机回归通过（`...130323Z`/`...130326Z`/`...130328Z`）；JVM 全量 272 项、8 skip、0 fail（`build/acceptance/20270101T130353Z-normal`）；低存储以 IOException 注入模拟，未做真实磁盘耗尽；尚未接入 UI 导入入口 |
 | C01 容忍编号空白 | 已完成（J） | `ChapterMatchView` 1:1 匹配视图（全角数字/横向空白规范化、修剪后候选范围与长度）；`ChapterTitles.matches` 压缩视图；`TextPreprocessor`/`TocRuleStore.preview`/`chooseTocRule` 共用候选与规范化并映回原行；内置规则允许 `第` 后/数字间/单位前空白不跨行，补序言/尾声/番外空白形式；JVM `ChapterSpacingTest` 红转绿，覆盖 6949–6951、缩进长度、特殊标题、正文引用、换卷重置与相邻标题不吞并；JVM 全量 273 项、8 skip、0 fail（`build/acceptance/20270101T131047Z-normal`）；无新增真机项 |
 | C02 重复标题组 | 已完成（J） | `ChapterHeadingGrouping`/`ChapterHeadingGrouper`：规范化标题键（全角数字/空白/前导零/分隔符/副标题标点）仅合并相邻、同卷、等价且前一标题无有效正文的标题，保留全部逻辑章与源范围，同卷同号未合并报冲突待复核，特殊标题独立；JVM `ChapterGroupingTest` 2 项红转绿（`adjacentEquivalentHeadingsOnly` 12→9 组；相邻 0001 合并、第 3 章异副标题冲突、第 5 章各有正文不合并、隔卷不冲突、链式合并且 ID 顺序不变）；实书第 10/11、93/94 行仅本地读取核对模式并以合成标题覆盖，未入库真实原文；JVM 全量 275 项、8 skip、0 fail（`build/acceptance/20270101T131346Z-normal`）；无新增真机项 |
-| C03–Z04 | 未开始 | 阶段 2 继续；C03 先写 `recognizedLongChapterKeepsIdentity` JVM+性能计数测试，前置 C02、I05 |
+| C03 真实章节不按字数拆分 | 已完成（J+P，桌面 JVM 流式证据） | `ChapterSegmentation`/`LongChapterSegmenter`：标题行结束即 `ChapterOpened`（不等整章/封存），下一标题/finish 关闭；章范围/正文范围按绝对 UTF‑16 偏移无缝覆盖，长前言与无标题全文成前言章；>25k 仅 `suspectedMissingHeading` 不续章；稳定 ID `ch-N`；JVM `ChapterSegmentationTest` 2 项红转绿（10k/30k/500k/2M 单章 1 个身份；长前言+短长短 4 章按 1/17/4096/全文切块范围覆盖，首章提前开放，旧 v2 仍拆 30k 章；流式 13M+28.5M 码元单章保持 1 章，实测 302 ms）；JVM 全量 277 项、8 skip、0 fail（`build/acceptance/20270101T131807Z-normal`）；无新增真机项 |
+| C04–Z04 | 未开始 | 阶段 2 继续；C04 先写 `noTocDecisionWaitsForSeal` JVM 测试，前置 C03、I06 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**275 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T131346Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**277 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T131807Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
@@ -223,7 +230,7 @@
 - I05 新增真机证据：`StablePrefixImportDeviceTest.firstWindowDoesNotWaitForChapterEnd` 通过，归档 `build/acceptance/20270101T125732Z-device-StablePrefixImportDeviceTest`
 - I06 新增真机证据：`ImportTransactionDeviceTest` 2 项通过，归档 `build/acceptance/20270101T130259Z-device-ImportTransactionDeviceTest`；schema v3 后 S03/S05/S06 回归通过，归档 `build/acceptance/20270101T130323Z-device-ContentMetadataDeviceTest`、`build/acceptance/20270101T130326Z-device-ContentPositionDeviceTest`、`build/acceptance/20270101T130328Z-device-ShelfBindingDeviceTest`
 
-> 当前 275 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项与 C02 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 277 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项、I02 的 3 项、I03 的 3 项、I04 的 3 项、I05 的 3 项、I06 的 2 项、C01 的 1 项、C02 的 2 项与 C03 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -242,7 +249,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。C02 已提交推送；C03 尚未开始，下一轮先写 `recognizedLongChapterKeepsIdentity` JVM+性能计数测试。
+- C03：`app/src/main/kotlin/com/shuli/reader/data/ChapterSegmentation.kt`、`app/src/test/kotlin/com/shuli/reader/data/ChapterSegmentationTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -273,6 +280,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - I06 导入事务：`ContentImportTransaction`（草稿/来源核对/续作重建/故障注入/取消/流式封存/校验后单事务切根/只发布一次）；`ContentMetadataStore` schema v3 `import_drafts` 与 `commitImportedBook`；`TextContentFiles.writeFromNormalizedFile`、`sha256File`
 - C01 章节匹配：`ChapterMatchView` 规范化匹配视图与修剪后候选；`ChapterTitles`/`TextPreprocessor`/`TocRuleStore`/`chooseTocRule` 统一候选范围、长度与映回；内置规则支持编号内横向空白与全角数字
 - C02 重复标题：`ChapterHeadingGrouper` 规范化标题键、仅相邻无正文等价合并、保留全部逻辑章/源范围、同卷同号未合并冲突待复核
+- C03 逻辑章分段：`LongChapterSegmenter` 标题行即开章/下一标题或 finish 关闭、源偏移无缝覆盖、长章仅疑似漏章、稳定 ID；旧 v2 续章隔离
 
 ## 尚未完成的重构
 
@@ -297,7 +305,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 下一步
 
-1. 为 C03「真实章节不按字数拆分」写 `recognizedLongChapterKeepsIdentity` JVM+性能计数测试：单标题跨旧阈值前后及 30k、500k、2M，识别出的逻辑章保持单一身份、不产生多余续章，长章只提示疑似漏章；开放首章不等候整章注册；覆盖短长短三章、长前言、39 MB 与 85.5 MB，断言正文覆盖、标题顺序、稳定 ID 与末词偏移，旧入口仍隔离
+1. 为 C04「无标题回退」写 `noTocDecisionWaitsForSeal` JVM 测试：早期零命中不得判定无目录，后半本出现章名时改用标题；扫描封存后才在整篇/按节间决定；显式 10,000 字分节按段尾→句尾→安全字素边界选切点，覆盖 35k 无标点四节、60k 单段，原文长度不变、四节均无真实标题、虚拟节不进入导出、显式替换已有目录先提示
 
 ## 重要架构决策
 
