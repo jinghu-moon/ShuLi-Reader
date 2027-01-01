@@ -243,6 +243,20 @@ fun ReaderScreen(
     val progressReady = remember(book.id) { mutableStateOf(false) }
     val currentChapterPageIndex = remember(book.id) { mutableIntStateOf(0) }
     val currentChapterPageCount = remember(book.id) { mutableIntStateOf(1) }
+    val progressSession = remember(book.id) {
+        ReaderProgressSession(initialSequence = book.lastReadSeq)
+    }
+
+    fun flushVisibleProgress() {
+        val snapshot = progressSession.snapshotForBackground() ?: return
+        repository.saveProgressInBackground(
+            book.id,
+            snapshot.anchor.chapterIndex,
+            snapshot.anchor.charOffset,
+            snapshot.anchor.ratio,
+            snapshot.sequence,
+        )
+    }
 
     LaunchedEffect(progressChapter.intValue, currentChapterPageIndex.intValue) {
         activeSelection = null
@@ -254,6 +268,7 @@ fun ReaderScreen(
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     isAppPaused = true
                     sessionTracker.onPause()
+                    flushVisibleProgress()
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     isAppPaused = false
@@ -446,11 +461,24 @@ fun ReaderScreen(
     LaunchedEffect(book.id, chapterFile) {
         if (chapterFile == null) return@LaunchedEffect
         snapshotFlow {
-            Triple(progressChapter.intValue, progressCharOffset.intValue, progressRatio.floatValue)
-        }.collectLatest { (chapter, charOffset, ratio) ->
-            if (!progressReady.value) return@collectLatest
+            progressReady.value to ReadingAnchor(
+                chapterIndex = progressChapter.intValue,
+                charOffset = progressCharOffset.intValue,
+                ratio = progressRatio.floatValue,
+            )
+        }.collectLatest { (ready, anchor) ->
+            if (!ready) return@collectLatest
+            val snapshot = progressSession.onVisible(anchor) ?: return@collectLatest
             delay(600)
-            repository.updateProgress(book.id, chapter, charOffset, ratio)
+            val latest = progressSession.pendingSnapshot ?: return@collectLatest
+            repository.updateProgress(
+                book.id,
+                latest.anchor.chapterIndex,
+                latest.anchor.charOffset,
+                latest.anchor.ratio,
+                latest.sequence,
+            )
+            progressSession.onSaved(latest)
         }
     }
 
@@ -458,14 +486,7 @@ fun ReaderScreen(
         onDispose {
             pageCountJob?.cancel()
             repository.flushPendingSync(book.id)
-            if (progressReady.value) {
-                repository.saveProgressInBackground(
-                    book.id,
-                    progressChapter.intValue,
-                    progressCharOffset.intValue,
-                    progressRatio.floatValue,
-                )
-            }
+            flushVisibleProgress()
         }
     }
 

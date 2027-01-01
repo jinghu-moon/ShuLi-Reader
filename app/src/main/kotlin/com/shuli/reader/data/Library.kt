@@ -13,6 +13,8 @@ data class LocalBook(
     val lastChapter: Int,
     val lastCharOffset: Int,
     val progress: Float,
+    /** N05: monotonic generation of the persisted visible reading position. */
+    val lastReadSeq: Long = 0L,
     val rulesVersion: Int,
     val lastReadAt: Long? = null,
     val isPinned: Boolean = false,

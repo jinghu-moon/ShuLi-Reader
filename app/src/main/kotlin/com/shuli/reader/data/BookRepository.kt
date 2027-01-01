@@ -657,6 +657,7 @@ class BookRepository(context: Context) {
         chapterIndex: Int,
         charOffset: Int,
         progress: Float,
+        sequence: Long = -1L,
     ) = withContext(Dispatchers.IO) {
         val ch = chapterIndex.coerceAtLeast(0)
         val off = charOffset.coerceAtLeast(0)
@@ -666,7 +667,18 @@ class BookRepository(context: Context) {
             val idx = current.indexOfFirst { it.id == bookId }
             if (idx < 0) return@withLock
             val target = current[idx]
-            if (target.lastChapter == ch && target.lastCharOffset == off && target.progress == prog) {
+            // Negative sequence is an explicit unsequenced override (e.g. metadata sheet); it
+            // advances the persisted generation. Versioned saves older than or equal to the
+            // persisted generation are stale and must not overwrite a newer visible position.
+            val effectiveSeq = if (sequence >= 0L) {
+                if (sequence <= target.lastReadSeq) return@withLock
+                sequence
+            } else {
+                if (target.lastReadSeq == Long.MAX_VALUE) Long.MAX_VALUE else target.lastReadSeq + 1L
+            }
+            if (target.lastChapter == ch && target.lastCharOffset == off &&
+                target.progress == prog && target.lastReadSeq == effectiveSeq
+            ) {
                 return@withLock
             }
             val next = current.toMutableList()
@@ -674,6 +686,7 @@ class BookRepository(context: Context) {
                 lastChapter = ch,
                 lastCharOffset = off,
                 progress = prog,
+                lastReadSeq = effectiveSeq,
                 lastReadAt = System.currentTimeMillis(),
             )
             _books.value = next
@@ -707,9 +720,10 @@ class BookRepository(context: Context) {
         chapterIndex: Int,
         charOffset: Int,
         progress: Float,
+        sequence: Long = -1L,
     ) {
         ioScope.launch {
-            updateProgress(bookId, chapterIndex, charOffset, progress)
+            updateProgress(bookId, chapterIndex, charOffset, progress, sequence)
             flushPendingProgress()
         }
     }
