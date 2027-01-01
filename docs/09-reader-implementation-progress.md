@@ -6,10 +6,10 @@
 ## 当前状态
 
 - **当前阶段**：阶段 2（正文、导入、目录与基础格式化）
-- **当前任务**：I02 坏字节和编码重选
-- **最后完成**：I01 单次打开和样本回放（JVM 2 项 + 真机 2 项通过）
+- **当前任务**：I03 原文规范化边界
+- **最后完成**：I02 坏字节和编码重选（JVM 3 项 + 真机 1 项通过）
 - **最后代码提交**：`f59fa29d72a90376eb49550f0e7b5b85e237c008`（I01），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：干净；阶段 0–1 与 S01–S06、I01 已提交推送
+- **工作区**：I02 改动与 02/08/09 更新待提交；阶段 0–1 与 S01–S06、I01 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -123,6 +123,12 @@
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/f59fa29d72a90376eb49550f0e7b5b85e237c008>
 - 证据：JVM `SingleOpenImportSourceTest` 2 项红转绿；真机 `SingleOpenImportSourceDeviceTest` 2 项红转绿（`build/acceptance/20270101T123950Z-device-SingleOpenImportSourceDeviceTest`）；旧版导出设备回归 `LegacyV2ExitDeviceTest` 2 项通过（`build/acceptance/20270101T123910Z-device-LegacyV2ExitDeviceTest`）；全量门禁 258 项、8 skip、0 fail（`build/acceptance/20270101T124007Z-normal`）
 
+## I02 提交记录
+
+- 提交：待推送后登记
+- 说明：`feat(import): 完成 I02 坏字节诊断与编码重选`
+- 证据：JVM `ImportDecodeSessionTest` 3 项红转绿；真机 `ImportDecodeDeviceTest.decodeFailureIsNotEof` 1 项红转绿（`build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`）；全量门禁 261 项、8 skip、0 fail（`build/acceptance/20270101T124915Z-normal`）
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -149,13 +155,14 @@
 | S05 版本和位置分离 | 已完成（J+D） | `ContentReadingPosition`/`ContentBookmark`/`PositionWritePolicy` + `ContentMetadataStore` 位置书签 API：仅存 book+revision+绝对 UTF-16 偏移+affinity+writeSequence，不存页码/章序；只接受当前修订、严格递增序号与 CAS 更新，旧修订/迟到保存拒绝，越界抛错；书签按修订锚定、删书签只删关联；JVM `ContentPositionTest` 2 项、真机 `ContentPositionDeviceTest.structuralChangeLeavesSourceUntouched` 1 项红转绿（`build/acceptance/20270101T122803Z-device-ContentPositionDeviceTest`）；2 章改 4 章后 `.slb3` 字节/长度/SHA-256 不变，位置书签仍命中原句；JVM 全量 256 项、8 skip、0 fail（`build/acceptance/20270101T122823Z-normal`） |
 | S06 书架与会话绑定 | 已完成（D，v3 数据层绑定；UI 接入留阶段 6） | `ContentShelf`：`ShelfBookMetadata`/`ShelfImportTask`/`ShelfBookEntry`/`ShelfSnapshot`/`ShelfSession`/`ShelfSessionBinding`；仅由已提交根或显式任务产生行，失败/仅元数据书不显示为 Ready；绑定继续阅读（仅匹配活动修订的位置）、分组、排序、封面与锁定/隐藏组；锁定或切组/隐藏组/根变更使旧会话失效；真机 `ShelfBindingDeviceTest.shelfReflectsCommittedVersionOnly` 1 项红转绿（`build/acceptance/20270101T123305Z-device-ShelfBindingDeviceTest`）；关联复跑 ShelfCategoryTest 5 项、ShelfOrderMathTest 9 项、PrivacyLockStoreTest 6 项通过；JVM 全量 256 项、8 skip、0 fail（`build/acceptance/20270101T123336Z-normal`） |
 | I01 单次打开和样本回放 | 已完成（J+D） | `SingleOpenImportSource`：`ImportEncodingProbe`（BOM 优先、UTF‑16 无 BOM 启发式、UTF‑8 校验/GB18030 回退）+ `SingleUseTextSource` 单次打开 + `ProbedTextStream` 原字节回放与一次性解码 Reader；`BookRepository.import` 接入同一路径，`BookOpener.buildFromReader` 替代旧 `buildFromStream`；JVM `SingleOpenImportSourceTest` 2 项、真机 `SingleOpenImportSourceDeviceTest` 2 项（含 7 种编码、真实 `BookRepository.import` 4 种编码与 `importBatch` 批量导入）红转绿，归档 `build/acceptance/20270101T123950Z-device-SingleOpenImportSourceDeviceTest`；`LegacyV2ExitDeviceTest` 2 项回归通过（`build/acceptance/20270101T123910Z-device-LegacyV2ExitDeviceTest`）；JVM 全量 258 项、8 skip、0 fail（`build/acceptance/20270101T124007Z-normal`） |
-| I02–Z04 | 未开始 | 阶段 2 继续；I02 先写 `decodeFailureIsNotEof` JVM+设备测试，前置 I01、A07 |
+| I02 坏字节和编码重选 | 已完成（J+D，只读解码层） | `ImportDecodeSession`：`SourceDecodeSession` 区分块尾等待、EOF 截断（`TruncatedTail`）与流内坏字节（`MalformedBytes`），报告绝对字节偏移/数量/处理方式；非最终与最终批次主动保留尾部未完整前缀（UTF‑8 后缀、UTF‑16 代理对对齐、GB18030 序列扫描），坏字节起点候选探测兼容 JVM/Android 位置差异；`ImportEncodingCandidates` 低置信度候选片段与 BOM High 候选；`BookEncodingSelections` 按书重选并重试；JVM `ImportDecodeSessionTest` 3 项、真机 `ImportDecodeDeviceTest.decodeFailureIsNotEof` 1 项红转绿，归档 `build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`；JVM 全量 261 项、8 skip、0 fail（`build/acceptance/20270101T124915Z-normal`）；尚未接入写草稿/切根导入事务（I06） |
+| I03–Z04 | 未开始 | 阶段 2 继续；I03 先写 `originalTextKeepsJoinersAndWhitespace` JVM 测试，前置 I01、S02 |
 
 ## 当前基线（实际运行）
 
 - 文档链接：125 个本地链接全部通过
 - 工具单测：47 项通过（含生成器、检查脚本与基准运行器审计）
-- JVM（普通门禁，临时生成 8 夹具）：**258 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T124007Z-normal`
+- JVM（普通门禁，临时生成 8 夹具）：**261 项，8 项 v3 验收跳过，0 失败**；归档 `build/acceptance/20270101T124915Z-normal`
 - 严格门禁：188 项中 8 项 `ReaderUpgradeAcceptanceTest` 全部失败，进程返回 1；归档 `build/acceptance/20270101T085719Z-v3`（v2 预期红灯）
 - Android：`dc39c31d` 设备在线；阶段 1 累计 10 个设备套件全部通过：A05、A07、A08（2 项）、N02 分页/滚动、N03、N04、N05、N06、N07；A05 修复清理竞态后归档 `20270101T114915Z-device-ReaderDeviceSuiteTest`
 - S03 新增真机证据：`ContentMetadataDeviceTest` 3 项通过，归档 `build/acceptance/20270101T121836Z-device-ContentMetadataDeviceTest`
@@ -163,8 +170,9 @@
 - S05 新增真机证据：`ContentPositionDeviceTest.structuralChangeLeavesSourceUntouched` 通过，归档 `build/acceptance/20270101T122803Z-device-ContentPositionDeviceTest`
 - S06 新增真机证据：`ShelfBindingDeviceTest.shelfReflectsCommittedVersionOnly` 通过，归档 `build/acceptance/20270101T123305Z-device-ShelfBindingDeviceTest`
 - I01 新增真机证据：`SingleOpenImportSourceDeviceTest` 2 项通过，归档 `build/acceptance/20270101T123950Z-device-SingleOpenImportSourceDeviceTest`；`LegacyV2ExitDeviceTest` 2 项回归通过，归档 `build/acceptance/20270101T123910Z-device-LegacyV2ExitDeviceTest`
+- I02 新增真机证据：`ImportDecodeDeviceTest.decodeFailureIsNotEof` 通过，归档 `build/acceptance/20270101T124853Z-device-ImportDecodeDeviceTest`
 
-> 当前 258 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项与 I01 的 2 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
+> 当前 261 项已包含 N01–N07 的 49 项、S01/S02 的 13 项、S04 的 4 项、S05 的 2 项、I01 的 2 项与 I02 的 3 项 JVM 测试（S06 为纯设备任务）；8 项 v3 验收在 v2 上按设计跳过。
 
 ## 最近运行的测试与命令
 
@@ -183,7 +191,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-无。I01 已提交推送；I02 尚未开始，下一轮先写 `decodeFailureIsNotEof` JVM+设备测试。
+- I02：`app/src/main/kotlin/com/shuli/reader/data/ImportDecodeSession.kt`、`app/src/test/kotlin/com/shuli/reader/data/ImportDecodeSessionTest.kt`、`app/src/androidTest/kotlin/com/shuli/reader/device/ImportDecodeDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
 
 ## 已完成实现
 
@@ -207,6 +215,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - S05 位置：`ContentReadingPosition`/`ContentBookmark` 与 `ContentMetadataStore.saveReadingPosition/readReadingPosition/addBookmark/readBookmark/listBookmarks/deleteBookmark`；正文/结构/位置分离，位置绑定修订与绝对 UTF-16 偏移及亲和，写序号严格递增与 CAS
 - S06 书架：`ContentShelf`/`ShelfSessionBinding` 仅从 `ContentMetadataStore` 已提交根或显式 `ShelfImportTask` 生成书架行，绑定续读位置、分组、排序、封面、置顶与锁定/隐藏分组；generation 使锁定/切组后的旧会话失效；`listBookSummaries` 提供书目行读取
 - I01 导入来源：`SingleOpenImportSource` 探测/回放解码与 `BookRepository.import` 单次打开集成；BOM 优先、UTF‑16 无 BOM 启发式、UTF‑8/GB18030 回退；`BookOpener.buildFromReader` 直接消费回放 Reader
+- I02 解码诊断：`SourceDecodeSession` 块尾等待/EOF 截断/流内坏字节三态，`DecodeIssue` 绝对字节偏移/数量/处理，UTF‑8/UTF‑16/GB18030 尾部前缀保留与坏字节起点探测；低置信度候选片段与按书编码重选重试
 
 ## 尚未完成的重构
 
@@ -225,10 +234,11 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 - 阶段 1 合并旅程按 N02–N07 任务级设备证据组合验收；单条连续端到端脚本、滚动同版式“误差 ≤1 行”留待阶段 3 新读端与 Z02 复跑收紧
 - S06 交付 v3 数据层书架/会话绑定，现有 v2 书架与阅读界面尚未接入该绑定；接入随阶段 6 R 组架构切换完成
 - I01 的文件/SAF（ContentResolver）、`repository.import` 与 `importBatch` 已真机验证；本地 Wi‑Fi 上传经 `repository.import(Uri.fromFile(tmp))` 共用同一入口，但 Wi‑Fi HTTP 上传服务未单独启动复跑
+- I02 只交付只读 v3 解码层，尚未接入写草稿/切换根的导入事务；按书选择的字符集目前保存在内存 `BookEncodingSelections`，未持久化到数据库或旧书库元数据；中断草稿保留/清理与旧根保护在 I06 覆盖
 
 ## 下一步
 
-1. 为 I02「坏字节和编码重选」写 `decodeFailureIsNotEof` JVM+设备测试：区分样本尾部合法半个序列的等待与真实非法字节，报告源字节位置/数量/处理方式，低置信度候选，按书重选编码且错误可见
+1. 为 I03「原文规范化边界」写 `originalTextKeepsJoinersAndWhitespace` JVM 测试：按单字节/单码元喂入 CRLF、连续空行、内部 BOM、组合音标与跨块 emoji，只去文件头 BOM、统一换行，保留缩进/章界 LF/空白/代理对/连接符，源计数按 UTF‑16，各步长原文与摘要一致
 
 ## 重要架构决策
 
