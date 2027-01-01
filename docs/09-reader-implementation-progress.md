@@ -8,8 +8,8 @@
 - **当前阶段**：阶段 1（阅读导航与进度）
 - **当前任务**：N03 翻页与取消
 - **最后完成**：N02 同章绝对跳转（J 3 项；分页/滚动真机各 1 项通过）
-- **Git HEAD**：`a9e747a1de11f669cc7a390e88c356a10dc86e6b`，与 `origin/main` 一致
-- **工作区**：N02 改动与 02/08/09 更新待提交
+- **Git HEAD**：`f1ff112da0f8a2b68c3d2b9c234b1d6c3a050f56`，与 `origin/main` 一致
+- **工作区**：干净；阶段 0、N01、A06、N02 已提交推送
 
 ## 阶段 0 提交记录
 
@@ -31,6 +31,13 @@
 - 说明：`test(reader): 完成 A06 真书 30 次与 500 次翻页基准`
 - GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/a9e747a1de11f669cc7a390e88c356a10dc86e6b>
 - 证据：真书 30 次首屏测量归档 `build/acceptance/a06-benchmark-full-real2`；500 次真实翻页提交 `PageCommitCount=500`，归档 `build/acceptance/a06-pageturn-500-commits`
+
+## N02 提交记录
+
+- 提交：`f1ff112da0f8a2b68c3d2b9c234b1d6c3a050f56`
+- 说明：`feat(reader): 完成 N02 同章绝对跳转与请求竞争保护`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/f1ff112da0f8a2b68c3d2b9c234b1d6c3a050f56>
+- 证据：JVM 全量门禁 195 项、8 skip、0 fail（`build/acceptance/20270101T110431Z-normal`）；真机分页 `latestSameChapterRequestWins`、滚动 `latestSameChapterRequestWinsInVerticalReader` 各 1 项通过
 
 ## 任务状态
 
@@ -75,7 +82,7 @@ python tools\run_device_tests.py --build --expect deviceSuiteActuallyRuns
 
 ## 待提交改动
 
-- N02：`ReaderNavigationGate.kt`、`ReaderNavigationTest.kt`、`PagedReader.kt`、`ReaderVerticalView.kt`、`ReaderOverlayBar.kt`、`ReaderNavigationDeviceTest.kt`、`ReaderNavigationVerticalDeviceTest.kt`、`docs/02`、`docs/08`、`docs/09`
+无。N02 已提交推送；N03 尚未开始，下一轮先写 `interruptedTurnNeverCommitsTwice` 红灯测试。
 
 ## 已完成实现
 
