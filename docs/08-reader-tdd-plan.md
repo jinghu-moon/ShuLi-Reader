@@ -510,27 +510,27 @@ python tools/check_reader.py --v3
 
 改造 `BookSearchEngine`、`ReaderSelectionOverlay`、`BookmarkStore` 和 `ReaderFeatureSheets`。扩展 `LargeBookInteractionTest`，新增 `SearchRangeTest` 与 `SelectionDeviceTest`。
 
-- [ ] **Q01 跨窗查找**　J+P · `matchesAcrossWindowsExactlyOnce` · 前置 C03、S04、F04
+- [x] **Q01 跨窗查找**　J+P · `matchesAcrossWindowsExactlyOnce` · 前置 C03、S04、F04
   - **红**　把目标放到窗口末一位、标题边界、章末和相邻重复串，另测词长大于窗口。
   - **绿**　单字扫描和 Horspool 沿用已有语义。普通词保留词长减一的尾部，用绝对位置去重并延续非重叠匹配。超长词用流式状态。
   - **重构与复验**　独立朴素匹配作对照，覆盖大小写、结果上限、末词、无匹配与八夹具标记。计数器证明实际跨块，单章范围不会跨章。
 
-- [ ] **Q02 显示搜索与原文搜索**　J+D · `displayedAndSourceSearchDifferPredictably` · 前置 Q01、I03
+- [x] **Q02 显示搜索与原文搜索**　J+D · `displayedAndSourceSearchDifferPredictably` · 前置 Q01、I03
   - **红**　搜索折叠空格、简繁、隐藏区和跨块表情，结果位置或摘要落在半个代理对。
   - **绿**　界面明确标识搜索范围，默认显示文本。结果绑定快照版本与原文范围，摘要单独取上下文，按可见边界截取。
   - **重构与复验**　复验 16,383 和 6 两个章内偏移、👩‍🚀 一次完整命中及跨页高亮。编辑前说明隐藏区，旧版本命中重查。
 
-- [ ] **Q03 全书和跨书结果流**　J+D · `cancelledSearchCannotPublish` · 前置 Q02、S06
+- [x] **Q03 全书和跨书结果流**　J+D · `cancelledSearchCannotPublish` · 前置 Q02、S06
   - **红**　在 2M 章中间改词、切书、锁定隐私书，旧结果晚到，观察列表和进度。
   - **绿**　分批发布首个结果及后续命中，按实际扫描量报告进度，取消传播到读窗口，当前章、全书、跨书分别限域。
   - **重构与复验**　逐条核验结果顺序、上限、无命中、权限与隐藏分组，点击和返回历史复用 N04。
 
-- [ ] **Q04 跨页选区**　D · `selectionSurvivesPageEdges` · 前置 V06、Q02
+- [x] **Q04 跨页选区**　D · `selectionSurvivesPageEdges` · 前置 V06、Q02
   - **红**　分页和滚动双向拖出视口，跨隐藏区域、软断和组合字符，复制结果缺字或重复。
   - **绿**　将手柄锚到源范围，字形框只负责命中和高亮，边缘翻页延展选区。支持原文或显示文本复制、分享与纠错。
   - **重构与复验**　超大选区改用导出入口，避免一次创建全文。旋转、退后台和取消后无悬空手柄，复制内容与黄金样本一致。
 
-- [ ] **Q05 书签增删和定位**　D+J · `bookmarkWithinVisibleRangeLightsUp` · 前置 Q04、N05
+- [x] **Q05 书签增删和定位**　D+J · `bookmarkWithinVisibleRangeLightsUp` · 前置 Q04、N05
   - **红**　同页第 41 字之后设书签，改字号后不亮，或同屏两个书签删除错误。
   - **绿**　优先明确选区，否则取可见首行。按页源范围或可见行判定，同屏多项列出位置分别操作。
   - **重构与复验**　走真实保存、重开、过滤和重分章。两种视图跳回同一句，重文不确定时要求核对。编辑映射在 E04 复测。
@@ -539,22 +539,22 @@ python tools/check_reader.py --v3
 
 入口为 `ReaderTtsController`、`ReaderAutoReadOverlays`。复用 `ReaderControlsAndAutoReadTest`，新增 `SentenceCursorTest`、`PlaybackDeviceTest`。
 
-- [ ] **T01 有界句子游标**　J+P · `sentenceBatchesOwnWholeSource` · 前置 F04、L03
+- [x] **T01 有界句子游标**　J+P · `sentenceBatchesOwnWholeSource` · 前置 F04、L03
   - **红**　无标点 2M 码元与跨窗标点、尾引号、组合表情，检查超出平台长度或漏读。
   - **绿**　游标只保留当前句及少量邻句。按平台上限、短语和安全字素边界分批，单批对应源范围。
   - **重构与复验**　用假引擎设极短上限，拼回全部可朗读内容。检查巨句无整章字符串或全章句子表，超长不可分簇有明确降级。
 
-- [ ] **T02 跟随与手动浏览**　J+D · `staleUtteranceCannotMoveViewport` · 前置 T01、N02、V06
+- [x] **T02 跟随与手动浏览**　J+D · `staleUtteranceCannotMoveViewport` · 前置 T01、N02、V06
   - **红**　暂停后回调、换章后旧句结束、用户正翻页、下一章仍在导入。
   - **绿**　朗读指令带会话、正文版本与句批编号，过期回调丢弃。句子可见只高亮，不可见走统一导航。
   - **重构与复验**　手动浏览不改播放游标，可回到朗读处。跨章等待新前缀，未封存不判播放完成，覆盖回放和换引擎。
 
-- [ ] **T03 播放中断和睡眠设置**　D+J · `interruptionHasSingleResumePolicy` · 前置 T02、A07
+- [x] **T03 播放中断和睡眠设置**　D+J · `interruptionHasSingleResumePolicy` · 前置 T02、A07
   - **红**　依次注入无可用引擎、语音失败、来电、焦点丢失、耳机断开及定时到期。
   - **绿**　区分暂时与永久中止、用户暂停和错误。提供明确提示、重试或跳过，保留用户的语速和定时选择。
   - **重构与复验**　模拟时钟和设备音频事件各跑一次。用户已暂停或睡眠到期不得被迟到回调自动恢复。
 
-- [ ] **T04 自动阅读时钟**　J+D · `autoReadWaitsForVisibleCommit` · 前置 T02、V03
+- [x] **T04 自动阅读时钟**　J+D · `autoReadWaitsForVisibleCommit` · 前置 T02、V03
   - **红**　慢预读、不同刷新率、打开菜单、拖动、选字、设置和进入后台造成连续跳页。
   - **绿**　滚动按帧间隔计位移，分页从可见提交后重新计时。朗读跟随与自动阅读互斥。
   - **重构与复验**　覆盖暂停、恢复、速度与模式切换、书末未封存和真实结束。每次只允许一个控制器改变视口。
@@ -563,12 +563,12 @@ python tools/check_reader.py --v3
 
 入口为 `BookRepositoryEditing`、`ReaderChapterTitleSheets`、`BookPageCounter` 与 `TocRuleStore`。新增 `TxtExportGoldenTest`、`ConsumerReadBudgetTest`。
 
-- [ ] **O01 原文与阅读版导出**　J+D · `exportSnapshotIsByteStable` · 前置 Q04、S04、C04
+- [x] **O01 原文与阅读版导出**　J+D · `exportSnapshotIsByteStable` · 前置 Q04、S04、C04
   - **红**　含真实标题、虚拟分节、作者附言、双空行、混合缩进和目标编码不可表示字符。
   - **绿**　固定同一不可变版本，分别输出语义原文和阅读版。控制标题不缩进、正文两格、LF 或 CRLF，编码失败按既有策略完整回退 UTF-8。
   - **重构与复验**　逐字节对照指定选项黄金文件，执行中重分章不混版。导出不插入虚拟标题，无原始字节时不承诺字节复原。
 
-- [ ] **O02 只读消费者普查**　J+D+P · `allReadOnlyConsumersUseRanges` · 前置 O01、Q03、Q05、T03、T04
+- [x] **O02 只读消费者普查**　J+D+P · `allReadOnlyConsumersUseRanges` · 前置 O01、Q03、Q05、T03、T04
   - **红**　在搜索摘要、全书抽样、补名预览、朗读、选区、重分章和批量导出路径放置拒绝整章请求的读端。
   - **绿**　逐个替换 readChapter、readChapterInto 以及隐式 String 拼接。标题快照走目录索引，抽样只读选定窗口。
   - **重构与复验**　对照 01 §2 的调用点清单，记录每入口最大请求、总读取量和取消时延。顺扫可以读完整本，保留内存不随章长增长。

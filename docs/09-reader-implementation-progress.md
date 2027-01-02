@@ -6,10 +6,73 @@
 ## 当前状态
 
 - **当前阶段**：阶段 3（断行、装页、进度与阅读视图）
-- **当前任务**：阶段 3 全量验收（全量 JVM 门禁、阶段 3 全部设备回归、文档/工具检查、阶段提交推送与远端核对）；后续阶段 4–12（G/U/K/M/X/Y/Z）未开始
-- **最后完成**：V06 新读端贯通（D+P，统一 NewReaderSession 与独立 Compose 宿主，导入中目录/规则与版式切换/滚动/跨章回翻/书架重开/迟到结果隔离；JVM+D、负对照）
-- **最后代码提交**：`ba6a899cda2f794a1eb730f44ee776b40e2cff28`（阶段 2），已推送 `origin/main`；其后为文档续作记录
-- **工作区**：阶段 3 已完成任务（L01–L06、P01–P07、H01–H05、H07）改动与 V01/H06 在途（子 Agent 负责，未集成）及 02/08/09 待阶段 3 验收后提交；阶段 0–2 已提交推送；仅用户修改的 `AGENT_EXECUTION.md`、`docs/README.md` 与新增 `docs/agent-execution-rules.md` 保持不动
+- **当前任务**：阶段 4 验收全部通过（Q01–Q05、T01–T04、O01–O02 共 15 项；全量门禁、严格门禁记录、46 类 57 项真机累计回归均已完成）；正在提交本阶段改动、推送 `origin/main` 并核对远端，随后进入阶段 5
+- **最后完成**：阶段 4 验收（JVM 350 项/8 历史跳过/0 失败；严格 `--v3` 8 项中 7 失 1 过并如实记录；真机 46 类 57 项全部 OK；阶段 4 提交哈希待下阶段 09 登记）
+- **最后代码提交**：`1e96db21973db218d6955237d6e5ab58fc0c82a1`（阶段 3），已推送 `origin/main` 并核对远端一致
+- **工作区**：阶段 4 新增 `WindowSearch.kt`/`WindowSearchTest.kt`/`SentenceCursor.kt`/`SentenceCursorTest.kt`/`ProjectionSearch.kt`/`SearchHost.kt`/`ProjectionSearchTest.kt`/`TtsFollowSession.kt`/`TtsFollowHost.kt`/`TtsFollowSessionTest.kt`/`SearchStream.kt`/`SearchStreamHost.kt`/`SearchStreamTest.kt`/`TtsInterruptionSession.kt`/`TtsInterruptionHost.kt`/`TtsInterruptionSessionTest.kt`/`AutoReadClock.kt`/`AutoReadHost.kt`/`AutoReadClockTest.kt`/`ReaderSelectionSession.kt`/`SelectionHost.kt`/`SelectionSessionTest.kt`/`BookmarkSession.kt`/`BookmarkHost.kt`/`BookmarkSessionTest.kt`/`data/TxtExport.kt`/`ui/reader/TxtExportHost.kt`/`TxtExportGoldenTest.kt`/`ConsumerReadAudit.kt`/`ConsumerReadBudgetTest.kt`/`androidTest/.../ProjectionSearchDeviceTest.kt`/`androidTest/.../PlaybackDeviceTest.kt`/`androidTest/.../SearchStreamDeviceTest.kt`/`androidTest/.../TtsInterruptionDeviceTest.kt`/`androidTest/.../AutoReadClockDeviceTest.kt`/`androidTest/.../SelectionDeviceTest.kt`/`androidTest/.../BookmarkDeviceTest.kt`/`androidTest/.../TxtExportDeviceTest.kt`/`androidTest/.../ConsumerReadBudgetDeviceTest.kt` 与 02/08/09 修改待阶段 4 验收后提交；阶段 0–3 已提交推送（阶段 3 提交 `1e96db2`）；仅用户修改的 `AGENT_EXECUTION.md`、`docs/README.md` 与新增 `docs/agent-execution-rules.md` 保持不动
+
+## 第 7 轮进展记录（2027-01-02）
+
+- **本轮完成并已记录证据**：O02 只读消费者普查（J+D+P，最小桩红灯→实现绿→整章摘要负对照→恢复；真机 `ConsumerReadBudgetDeviceTest` 对真实 `.slb3` 文件审计 `OK (1 test)`）。02/08/09 已同步，阶段 4 工作区未提交。
+- **阶段 4 当前状态**：Q01–Q05、T01–T04、O01–O02 全部实现并各有任务级证据（具体归档见下表与 02）；**进入阶段 4 阶段验收**：需运行全量门禁（`python tools/check_reader.py`）、阶段 4 全部新设备套件与阶段 0–3 累计设备回归、按 01 §2 核对旧 v2 整章调用点仍为 9 文件 28 处（留 R02 清零）、更新 08/02/09 阶段验收记录，仅提交本阶段文件、推送并核对远端，然后进入阶段 5。
+- **阶段 4 设备套件（新增 9 类）**：ProjectionSearchDeviceTest、PlaybackDeviceTest、SearchStreamDeviceTest、TtsInterruptionDeviceTest、AutoReadClockDeviceTest、SelectionDeviceTest、BookmarkDeviceTest、TxtExportDeviceTest、ConsumerReadBudgetDeviceTest；另需累计复跑阶段 0–3 的既有设备套件。
+- **验收注意**：严格门禁 `--v3` 当前仍预期为 8 项 v3 历史红灯（阶段 6 R01 才转绿）；运行真机测试前应确认测试机已唤醒解锁（用户已授权），避免宿主 Activity 被锁屏暂停导致 `host activity RESUMED` 失败。环境限制：`vercel-token-pass` 不在当前子 Agent 可选模型设置内，本轮继续由主 Agent 接管。
+- **本轮结束原因**：完成 O02 并保存进度后接近本轮上下文上限，目标保持 active，下一轮自动接续阶段 4 验收；未执行阶段提交或推送。
+
+## 第 6 轮进展记录（2027-01-02）
+
+- **本轮完成并已记录证据**：O01 原文与阅读版导出（J+D，空输出流桩断言红灯→首轮实现绿→正文叠缩进负对照→恢复；真机 `TxtExportDeviceTest` 在设备解锁后 `OK (1 test)`）。02/08/09 已同步，阶段 4 工作区未提交。
+- **阶段 4 当前状态**：Q01–Q05、T01–T04、O01 已完成；**仅剩 O02 只读消费者普查**。阶段 4 全部完成后才执行阶段验收、提交、推送与远端核对。
+- **下一轮首选**：O02 只读消费者普查（J+D+P，`allReadOnlyConsumersUseRanges`，前置 O01、Q03、Q05、T03、T04 已满足）。按 TDD 先写失败测试：在搜索摘要（Q02/Q03）、全书抽样与标题补名（C07 补名/抽样）、朗读（T01/T02 句子游标输入）、选区（Q04）、重分章（C05/C06/结构草稿）、批量导出（O01 导出）等只读路径放置“拒绝整章请求”的计数读端；绿：逐个替换 `readChapter`/`readChapterInto`/隐式整章 String 拼接，标题快照走目录索引，抽样只读选定窗口，流式顺序扫描允许读完整本但保留内存不随章长增长，记录每入口最大请求、总读取量、取消时延；重构：对照 01 §2 调用点清单逐项登记，新增 `ConsumerReadBudgetTest`（JVM）与真机消费者测试，负对照后恢复并更新 02/08/09。
+- **之后（阶段 4 验收）**：`python tools/check_reader.py`（含文档/工具/夹具/JVM 全量）、严格门禁当前预期仍为 8 项 v3 历史红灯（阶段 6 R01 才转绿，按规则记录不掩盖）、阶段 4 全部设备测试套件复跑（ProjectionSearch/Playback/SearchStream/TtsInterruption/AutoReadClock/Selection/Bookmark/TxtExport 及阶段回归），全部通过后更新 08 阶段 4 完成记录、02 阶段 4 验收段落、09 提交记录，仅提交本阶段相关文件并推送 `origin/main`、核对远端一致，然后进入阶段 5（E/B）。
+- **设备说明**：本轮多次真机测试因测试机锁屏/回桌面导致宿主 Activity 到达 RESUMED 后立即被系统暂停而失败于 `host activity RESUMED`；用户已授权在需要时唤醒解锁测试机（密码不写入仓库文档）。真机运行前应确认设备处于解锁前台状态。
+- **模型路由**：与第 1–5 轮相同，`vercel-token-pass` 仍不在当前子 Agent 可选模型设置内，按规则由主 Agent 接管，未使用其他提供方子 Agent。
+- **本轮结束原因**：完成 O01 并保存进度后接近本轮上下文上限，目标保持 active，下一轮自动接续；未执行阶段提交或推送。
+
+## 第 5 轮进展记录（2027-01-02）
+
+- **本轮完成并已记录证据**：Q05 书签增删和定位（D+J，最小桩红灯→首轮实现绿→只点亮首行起点的负对照→恢复；真机 `BookmarkDeviceTest` 用真实 SQLite 持久化 + Compose 宿主首轮 `OK (1 test)`）。02/08/09 已同步，阶段 4 工作区未提交。
+- **阶段 4 当前状态**：Q01–Q05、T01–T04 已完成；O01、O02 未完成。阶段 4 全部完成后才执行阶段验收、提交、推送与远端核对。
+- **下一轮首选**：O01 原文与阅读版导出（J+D，`exportSnapshotIsByteStable`，前置 Q04、S04、C04 已满足）。按 TDD 先写失败测试：含真实标题、虚拟分节、作者附言、双空行、混合缩进和目标编码不可表示字符；固定同一不可变版本分别输出语义原文与阅读版，控制标题不缩进、正文两格、LF 或 CRLF，编码失败按既有策略完整回退 UTF-8，逐字节对照黄金文件；导出执行中重分章不混版；导出不插入虚拟标题；无原始字节时不承诺字节复原。入口为 `BookReader`/导出消费者与 `TextContentFile`/`TextSnapshot` 范围读（S01/S02/S04）、`BasicReadingFormatter`/`OriginalTextNormalizer`（F02/I03）、`TocFallback` 虚拟节（C04），新增 `TxtExportGoldenTest` 与真机导出测试；负对照后恢复并更新 02/08/09。
+- **之后**：O02 只读消费者普查（J+D+P，`allReadOnlyConsumersUseRanges`，前置 O01、Q03、Q05、T03、T04 全部满足后），完成后运行阶段 4 全量 JVM/工具/文档门禁、阶段 4 全部设备回归，再按第十一节提交推送并核对远端，然后进入阶段 5（E/B）。
+- **模型路由**：与第 1–4 轮相同，`vercel-token-pass` 仍不在当前子 Agent 可选模型设置内，按规则由主 Agent 接管，未使用其他提供方子 Agent。
+- **本轮结束原因**：完成 Q05 并保存进度后接近本轮上下文上限，目标保持 active，下一轮自动接续；未执行阶段提交或推送。
+
+## 第 4 轮进展记录（2027-01-02）
+
+- **本轮完成并已记录证据**：Q04 跨页选区（D + 追加 JVM 选区模型测试，最小桩红灯→首轮实现绿→错误方向提交负对照→恢复；真机 `SelectionDeviceTest` 使用真实 `android.graphics.Paint` 字形宽度，首轮 `OK (1 test)`）。02/08/09 已同步，阶段 4 工作区未提交。
+- **阶段 4 当前状态**：Q01、Q02、Q03、Q04、T01、T02、T03、T04 已完成；Q05、O01、O02 未完成。阶段 4 全部完成后才执行阶段验收、提交、推送与远端核对。
+- **下一轮首选**：Q05 书签增删和定位（D+J，`bookmarkWithinVisibleRangeLightsUp`，前置 Q04、N05 已满足）。按 TDD 先写失败测试：同页第 41 字之后设书签，改字号后书签仍亮；同屏两个书签分别删除不错删；优先采用明确选区，否则取可见首行；按页源范围/可见行判定高亮；真实保存、重开、过滤与重分章后定位；分页与滚动跳回同一句；正文重复不确定时要求核对；复用 `ContentMetadataStore`/`ContentBookmark`/S05 位置（修订+绝对偏移）与 F04 映射，新增 JVM+真机 `BookmarkDeviceTest`，负对照后恢复并更新 02/08/09。
+- **另一可开工项**：O01 原文与阅读版导出（J+D，`exportSnapshotIsByteStable`，前置 Q04、S04、C04 已满足）：固定同一不可变版本分别输出语义原文与阅读版，标题不缩进、正文两格、LF/CRLF、编码不可表示时按既有策略完整回退 UTF-8，逐字节对照黄金文件，导出中重分章不混版，虚拟标题不进入导出，无原始字节时不承诺字节复原；新增 `TxtExportGoldenTest` 与真机导出测试。O02 只读消费者普查待 Q05、O01 完成后进行（前置 O01、Q03、Q05、T03、T04）。
+- **模型路由**：与第 1–3 轮相同，`vercel-token-pass` 仍不在当前子 Agent 可选模型设置内，按规则由主 Agent 接管，未使用其他提供方子 Agent。
+- **本轮结束原因**：完成 Q04 并保存进度后接近本轮上下文上限，目标保持 active，下一轮自动接续；未执行阶段提交或推送。
+
+## 第 3 轮进展记录（2027-01-02）
+
+- **本轮完成并已记录证据**：T04 自动阅读时钟（J+D，桩红灯→目标绿→提交计时负对照→恢复；真机 `AutoReadClockDeviceTest` `OK (1 test)`）。02/08/09 已同步，阶段 4 工作区未提交。
+- **阶段 4 当前状态**：Q01、Q02、Q03、T01、T02、T03、T04 已完成；Q04、Q05、O01、O02 未完成。阶段 4 全部完成后才执行阶段验收、提交、推送与远端核对。
+- **下一轮首选**：Q04 跨页选区（D，`selectionSurvivesPageEdges`，前置 V06、Q02 已满足）。需要真实设备/Compose 宿主与平台字形框测试：分页和滚动双向拖出视口、跨隐藏区域/软断/组合字符的选区延展，复制结果与黄金样本逐字一致；手柄锚定源范围、字形框仅负责命中与高亮，边缘翻页延展；支持原文/显示文本复制、分享与纠错入口；超大选区走导出入口避免整本 String；旋转、退后台、取消后无悬空手柄。按规则先写失败测试（无有效红灯不得算完成），复用 `SourceProjectionMap`（F04）、`ProjectionSearch` 源/显示映射（Q02）、`NewReaderSession`（V06）与 `ContinuousScrollHost`/`ScrollLineGroups`（V03）；新增 JVM 可实现部分与 `SelectionDeviceTest`，负对照后恢复并更新 02/08/09。
+- **后续顺序**：Q04 → Q05 书签（D+J，`bookmarkWithinVisibleRangeLightsUp`）与 O01 导出（J+D，`exportSnapshotIsByteStable`）→ O02 只读消费者普查（J+D+P，`allReadOnlyConsumersUseRanges`）→ 阶段 4 验收、提交推送。阶段 5–12（E/B/R/G/U/K/M/X/Y/Z）未开始。
+- **模型路由**：与第 1/2 轮相同，`vercel-token-pass` 仍不在当前子 Agent 可选模型设置内，按规则由主 Agent 接管，未使用其他提供方子 Agent。
+- **本轮结束原因**：完成 T04 并保存进度后接近本轮上下文上限，目标保持 active，下一轮自动接续；未执行阶段提交或推送。
+
+## 第 2 轮进展记录（2027-01-02）
+
+- **本轮完成并已记录证据**：Q03 全书和跨书结果流（J+D，桩红灯→绿+Q01 回归→取消/失效负对照→恢复；真机 `SearchStreamDeviceTest` 真实 SQLite 书架 `OK (1 test)`）；T03 播放中断和睡眠设置（J+D，桩红灯→绿→单策略负对照→恢复；真机 `TtsInterruptionDeviceTest` `OK (1 test)`）。02/08/09 已同步，阶段 4 工作区未提交。
+- **阶段 4 当前状态**：Q01、Q02、Q03、T01、T02、T03 已完成；Q04、Q05、T04、O01、O02 未完成。阶段 4 全部完成后才执行阶段验收、提交、推送与远端核对。
+- **下一轮首选**：T04 自动阅读时钟（J+D，`autoReadWaitsForVisibleCommit`，前置 T02、V03 已满足）。按 TDD 先写失败测试（慢预读、不同刷新率、打开菜单、拖动、选字、设置、进入后台不得造成连续跳页；滚动按帧间隔计位移，分页从可见提交后重新计时；朗读跟随与自动阅读互斥），入口复用 `TtsFollowSession`/`NewReaderSession`/`ContinuousScrollSession` 与 `RapidSettingsSession` 思路，新增独立会话与宿主、JVM+真机测试、负对照后恢复并更新 02/08/09。
+- **其余候选**：Q04 跨页选区（D，`selectionSurvivesPageEdges`，前置 V06、Q02 已满足）；Q05（待 Q04）、O01（待 Q04）、O02（待 O01/Q03/Q05/T03/T04）。E/B/R/G/U/K/M/X/Y/Z 未开始。
+- **模型路由**：与第 1 轮相同，`vercel-token-pass` 仍不在当前子 Agent 可选模型设置内，按规则由主 Agent 接管，未使用其他提供方子 Agent。
+- **本轮结束原因**：完成 Q03、T03 并保存进度后接近本轮上下文上限，目标保持 active，下一轮自动接续；未执行阶段提交或推送。
+
+## 本轮续作记录（2027-01-02，第 1 轮结束）
+
+- **本轮完成并已记录证据**：Q02 显示搜索与原文搜索（J+D，JVM 目标/负对照/恢复 + 真机 `ProjectionSearchDeviceTest` `OK (1 test)`）；T02 跟随与手动浏览（J+D，最小桩红灯→目标绿→负对照→恢复 + 真机 `PlaybackDeviceTest` `OK (1 test)`）。02/08/09 已同步，`python tools/check_reader.py --docs-only` 通过（133 个本地链接）。
+- **阶段 4 当前状态**：Q01、Q02、T01、T02 已完成（工作区未提交）；Q03、Q04、Q05、T03、T04、O01、O02 未完成。阶段 4 全部完成后才执行阶段验收、提交、推送与远端核对。
+- **下一轮首选**：Q03 全书和跨书结果流（J+D，`cancelledSearchCannotPublish`，前置 Q02、S06 已满足）。按 TDD 先写失败测试（2M 章中间改词、切书、锁定隐私书后旧结果晚到；分批发布首个结果与后续命中、按实际扫描量报告进度、取消传播到读窗口、当前章/全书/跨书限域），入口复用 `ContentShelf`/`ShelfSessionBinding`（S06）、`ProjectionSearch`（Q02）、`WindowSearch`（Q01）与 `NewReaderSession`（V06）；新增独立会话/宿主与 JVM/真机测试，负对照后恢复并更新 02/08/09。
+- **可并行/顺序候选**：Q04 跨页选区（V06、Q02 已满足，D）、T03 播放中断和睡眠设置（T02 已满足，J+D）、T04 自动阅读时钟（T02、V03 已满足，J+D）；O01 导出待 Q04，Q05 书签待 Q04，O02 只读消费者普查待 O01/Q03/Q05/T03/T04。
+- **模型路由说明**：本轮调用 `list_subagent_models(provider="vercel-token-pass")` 返回“provider not allowed by the current subagent model selection setting”，无参数列表仅返回 `xingchen`；按 `docs/agent-execution-rules.md` 第一节无法指定/确认同一模型时由已选对模型的主 Agent 接管，未使用其他提供方的子 Agent。
+- **本轮结束原因**：上下文接近本轮可用上限前保存现场，目标保持 active，下一轮自动接续；未执行阶段提交或推送。
 
 ## 阶段 0 提交记录
 
@@ -415,6 +478,14 @@
 - 说明：`feat(reader): 完成 V06 新读端贯通`
 - 证据：新增 `NewReaderSession.kt`（`V06ViewMode`/`V06Chapter`/`V06Persisted`/`V06ShelfStore`/`V06PageInfo`/`V06FooterInfo`/`NewReaderSession`）与 `NewReaderHost.kt`（独立 Compose 新读端宿主）；整合 C07 目录（导入中/书签筛选/稳定 ID）、P03/P04 分页、V03 滚动、P07 跨章回翻、H06/H07 版本与异步计页 token 校验、书级持久锚点/会话 fence；规则/结构/版式/视图切换保持原文锚点并递增 generation，旧代/旧会话结果拒绝；封存补齐目录且不移动锚点；冷末页 pending 保持原页/锚点、扫描交付落上一章最后页；JVM `NewReaderSessionTest.newReaderReplaysNavigationJourney` 与实现同批、首轮断言修正后通过（未取得初始红灯），负对照绕过 session/generation/token 拒绝校验失败于 `old-generation count rejected`，归档 `build/acceptance/20270102T101600Z-V06-neg-fences`，恢复后绿灯 `build/acceptance/20270102T101530Z-V06-jvm`；日志 `[V06] anchor=115 anchorSaved=1117 layout=layout-3 mode=PAGED stale=5 reopenedAnchor=1117`；真机 `NewReaderJourneyDeviceTest.newReaderReplaysNavigationJourney`（真实 Activity+Compose+AndroidFontMetrics）归档 `build/acceptance/20270102T101644Z-device-NewReaderJourneyDeviceTest`，`OK (1 test)`（2.226s），日志 `[V06-device] V06 NEW READER chapter=ch-dev-a page=1/4 anchor=27 layout=layout-device-1-scroll-paged mode=PAGED importing=false exact=false total=? stale=0 toc=3 selected=- revision=12 savedAnchor=27 savedLayout=layout-device-1-scroll-paged savedMode=PAGED savedStructure=st-device-2 oldSessionRejected=true`；边界：统一 v3 新读端会话与独立宿主，未替换正式 ReaderScreen 旧入口（R02 阶段 6），未做实书/巨段 30 次 P50/P95 专项基准（R04/Z03）
 
+## 阶段 3 提交记录
+
+- 提交：`1e96db21973db218d6955237d6e5ab58fc0c82a1`
+- 说明：`feat(reader): 完成阶段 3 断行装页与阅读视图`
+- GitHub：<https://github.com/jinghu-moon/ShuLi-Reader/commit/1e96db21973db218d6955237d6e5ab58fc0c82a1>
+- 范围：L01–L06、P01–P07、H01–H07、V01–V06 共 26 项与阶段 3 文档/测试/设备证据
+- 证据：全量门禁退出 0（文档 133 链接、工具 47 项、8 夹具、JVM 339 项/8 历史 v3 跳过/0 失败，`build/acceptance/20270102T101745Z-normal`）；同一最新 APK 真机 37 类 48 项全部 OK（阶段 3 15 类 21 项 + 阶段 0–2 22 类 27 项，日志 `build/acceptance/phase3-device-*.log`）；远端 `refs/heads/main` 已核对与本地 HEAD 一致，工作区仅剩用户文件
+
 ## 任务状态
 
 | 任务 | 状态 | 证据 / 说明 |
@@ -485,6 +556,30 @@
 | V05 基础可访问性 | 已完成（D+H 自动化，独立可访问宿主；真实 TalkBack 人工 H 未执行） | `AccessibilitySemantics.kt`/`AccessibleReaderHost`：仅可见页语义与逻辑顺序、隐藏/预取排除、对比度≥4.5、48dp、安全区、字体缩放、减少动态/触控/振动；负对照隐藏行进入语义树失败后恢复；JVM 绿灯；真机 `20270102T100913Z-device-ReaderAccessibilityDeviceTest` `OK (1 test)`；正式 ReaderScreen 接入留 V06/X05 |
 | V06 新读端贯通 | 已完成（D+P，统一 v3 会话与独立宿主；正式 ReaderScreen 入口替换留 R02） | `NewReaderSession.kt`/`NewReaderHost.kt`：导入中目录、封存、规则/结构/版式/模式切换保持锚点、分页/滚动、跨章精确回翻、异步计页 generation/session fence、书架重开恢复；负对照绕过 fence 失败后恢复；JVM 绿灯 `20270102T101530Z-V06-jvm`；真机 `20270102T101644Z-device-NewReaderJourneyDeviceTest` `OK (1 test)`；未做实书/巨段 30 次 P50/P95 专项（R04/Z03） |
 | 阶段 3 验收 | 已完成（待提交推送，随后核对远端） | 全量门禁退出 0：文档 133 链接、工具 47 项、8 夹具、JVM 339 项/8 历史 v3 跳过/0 失败（`build/acceptance/20270102T101745Z-normal`）；同一最新 APK 真机 37 类 48 项 `OK`（阶段 3 的 15 类 21 项 + 阶段 0–2 的 22 类 27 项，日志 `build/acceptance/phase3-device-*.log`）；阶段 3 验收记录见 02；已知边界（正式 UI 接入 R02、TalkBack/刘海人工 X/H、实书巨段专项 P95 R04/Z03、8 项历史 v3 阶段 6 转绿）保留；后续 G/U/K/M/X/Y/Z 等主线未开始 |
+| Q01 跨窗查找 | 已完成（J+P，阶段 4 待最终统一提交） | `WindowSearch.kt`：普通词保留 m-1 重叠尾+Horspool 完整 Unicode 位移表、超长词 KMP 流式、绝对位置去重/非重叠、章范围隔离、结果上限/短读；JVM 测试与 T01 合计 2 项通过、负对照去重叠尾失败后恢复；证据见 02；归档 `20270102T103205Z-Q01-T01-jvm`；尚未接入 Q02 搜索 UI |
+| T01 有界句子游标 | 已完成（J+P，阶段 4 待最终统一提交） | `SentenceCursor.kt`：流式批次、标点+闭合引号跨块保持、字素安全切批、超长簇单独降级、源范围完整；2M 无标点 31,250 批、峰值 65、约 65–71ms；JVM 测试/负对照/恢复归档 `20270102T103205Z-Q01-T01-jvm`；尚未接入 T02–T04 |
+| Q02 显示搜索与原文搜索 | 已完成（J+D，阶段 4 待最终统一提交） | `ProjectionSearch.kt`/`SearchHost.kt`：DISPLAY 默认经 F04 映回源范围、SOURCE 隐藏命中警告、快照失效与重查、摘要字素裁剪、跨页高亮拆分；JVM 目标通过（实现遗留自中断子 Agent，隔离负对照 `hiddenSourceCount=0` 失败于 1 vs 0 后恢复），归档 `20270102T105959Z-Q02-neg-hidden`、`20270102T110015Z-Q02-restored-jvm`；真机 `ProjectionSearchDeviceTest` 前两轮暴露夹具越界/期望错误后修正，第三轮 `OK (1 test)` 归档 `20270102T105921Z-device-ProjectionSearchDeviceTest` |
+| T02 跟随与手动浏览 | 已完成（J+D，阶段 4 待最终统一提交） | `TtsFollowSession.kt`/`TtsFollowHost.kt`：token=会话/正文版本/批次/emission、过期与重复回调丢弃、暂停/重读/换引擎失效旧指令、可见仅高亮不可见统一 reveal、翻页中延迟 reveal、手动浏览不改游标、回到朗读处、跨章等待前缀、未封存不判完成；JVM 红灯 `20270102T110408Z-T02-red-jvm`→绿色 `20270102T110527Z-T02-green-jvm`→负对照 `20270102T110549Z-T02-neg-stale-gate`→恢复 `20270102T110730Z-T02-restored-jvm`；真机 `PlaybackDeviceTest` 首轮因宿主 `snapshot()` 结构相等不重组超时，增加 `renderTick` 后 `OK (1 test)` 归档 `20270102T110705Z-device-PlaybackDeviceTest` |
+| Q03 全书和跨书结果流 | 已完成（J+D，阶段 4 待最终统一提交） | `WindowSearchScanner`（Q01 `WindowSearch.search` 由其驱动，Q01 回归通过）+ `SearchStream.kt`/`SearchStreamHost.kt`：逐窗有界扫描、首条即发/后续按批、实际扫描进度、取消后零读取零发布、锁定/隐藏组/切书/修订变化失效并撤回命中、当前章/全书/跨书限域、命中绑定 revision 与书内源范围、N04 历史复用；JVM 红灯 `20270102T111312Z-Q03-red-jvm`→绿 `20270102T111606Z-Q03-green-jvm`→负对照 `20270102T111622Z-Q03-neg-cancel`、`20270102T111638Z-Q03-neg-fence`→恢复 `20270102T111653Z-Q03-restored-jvm`→最终 `20270102T111947Z-Q03-final-jvm`；真机 `SearchStreamDeviceTest` 真实 SQLite 书架 `OK (1 test)` 归档 `20270102T111904Z-device-SearchStreamDeviceTest` |
+| T03 播放中断和睡眠设置 | 已完成（J+D，阶段 4 待最终统一提交） | `TtsInterruptionSession.kt`/`TtsInterruptionHost.kt`：六类中断分类、永久错误重试/跳过、来电与焦点丢失按匹配清除事件单次恢复、耳机断开需确认、用户暂停优先、睡眠定时虚拟时钟到期停止一次、语速/定时选择保留、迟到事件全部忽略并计数；JVM 红灯 `20270102T112144Z-T03-red-jvm`→绿 `20270102T112249Z-T03-green-jvm`→负对照 `20270102T112314Z-T03-neg-foreign-clear`→恢复 `20270102T112633Z-T03-restored-jvm`；真机 `TtsInterruptionDeviceTest` 归档 `20270102T112556Z-device-TtsInterruptionDeviceTest` `OK (1 test)`（真实 AudioManager 焦点请求=1；受保护 noisy 广播 sendBroadcast 被拒的 `SecurityException` 如实记录于 `20270102T112518Z-device-TtsInterruptionDeviceTest`，改为向已注册接收器直交同一 intent） |
+| T04 自动阅读时钟 | 已完成（J+D，阶段 4 待最终统一提交） | `AutoReadClock.kt`/`AutoReadHost.kt`：分页从可见提交重启倒计时、慢预读只保留一个在途翻页、过期提交失效、暂停/交互/朗读/模式切换取消在途并重新对时、滚动按帧时间差整像素位移并钳制长停顿、速度缩放、未封存末端等待/已封存完成且完成后零驱动、朗读与自动阅读互斥优先级；JVM 红灯 `20270102T112934Z-T04-red-jvm`→绿 `20270102T113122Z-T04-green-jvm`→负对照 `20270102T113137Z-T04-neg-commit-timing`→恢复 `20270102T113407Z-T04-restored-jvm`（`pagedTurns=6 scroll60=97.0 scroll120=97.0 scrollCalls60=61 scrollCalls120=97`）；真机 `AutoReadClockDeviceTest` 首轮 97 vs 195（2 倍速滚动未计入预期，`20270102T113254Z-device-AutoReadClockDeviceTest` 失败）修正后 `OK (1 test)` 归档 `20270102T113332Z-device-AutoReadClockDeviceTest` |
+| Q04 跨页选区 | 已完成（D+JVM，阶段 4 待最终统一提交） | `ReaderSelectionSession.kt`/`SelectionHost.kt`：源偏移锚点+字形框命中、手柄按可见字形重算、边缘请求与匹配提交延展（NEXT/PREVIOUS、PAGED/SCROLL）、显示/原文黄金复制与隐藏字符差异、分享/纠错、超限选区导出、旋转/离屏无悬空手柄、后台隐藏/前台恢复/取消清空；JVM 红灯 `20270102T113750Z-Q04-red-jvm`→绿 `20270102T113855Z-Q04-green-jvm`→负对照 `20270102T113912Z-Q04-neg-commit-direction`→恢复 `20270102T114057Z-Q04-restored-jvm`；真机 `SelectionDeviceTest` 真实 Paint 字形 `OK (1 test)` 归档 `20270102T114016Z-device-SelectionDeviceTest` |
+| Q05 书签增删和定位 | 已完成（D+J，阶段 4 待最终统一提交） | `BookmarkSession.kt`/`BookmarkHost.kt`：S05 修订绑定源偏移书签、选区优先/可见首行回退、按页源范围点亮（字号变化不丢）、同屏多书签独立 id 与逐一删除、All/Visible/Text 过滤、重开复用仓库、重分章同偏移映射新章、分页/滚动同句跳转、重复片段候选核对、修订变化需确认且旧修订不点亮；JVM 红灯 `20270102T114454Z-Q05-red-jvm`→绿 `20270102T114632Z-Q05-green-jvm`→负对照 `20270102T114647Z-Q05-neg-first-line-light`→恢复 `20270102T115032Z-Q05-restored-jvm`；真机 `BookmarkDeviceTest` 真实 SQLite `OK (1 test)` 归档 `20270102T114954Z-device-BookmarkDeviceTest` |
+| O01 原文与阅读版导出 | 已完成（J+D，阶段 4 待最终统一提交） | `data/TxtExport.kt`/`ui/reader/TxtExportHost.kt`：固定 sealed TextSnapshot + 结构快照；原文逐窗直出；阅读版流式行格式化（真实标题不缩进、正文恰好一次 userIndent、对白/分场/分隔符/作者附言保留、空行折叠、语义间隔）；LF/CRLF；UTF-8/UTF-16LE/GBK 成功与 GBK 表情完整回退 UTF-8；C04 虚拟节只计数不输出；修订不匹配拒绝；真实窗口读取统计；JVM 红灯 `20270102T115645Z-O01-red-jvm`→绿 `20270102T115756Z-O01-green-jvm`→负对照 `20270102T115812Z-O01-neg-indent`→恢复 `20270102T120307Z-O01-restored-jvm`；真机 `TxtExportDeviceTest` 最终 `OK (1 test)` 归档 `20270102T120220Z-device-TxtExportDeviceTest`（此前 4 次因锁屏/回桌面失败于宿主 RESUMED，已如实记录） |
+| O02 只读消费者普查 | 已完成（J+D+P，阶段 4 待阶段验收） | `ConsumerReadAudit.kt`：`RangeReadGate` 严格窗口/取消/整章拒绝、`SearchSummaryReader`（50 字符）、`BookSampler`（每章 64）、`TitleSnapshotIndex`（0 读）、`TitleBackfillReader`（仅空标题）、`SpeechRangeFeeder`（峰值 65）、`SelectionRangeReader`（内联 16 字符/超大 `TooLarge` 零读）、`RechapterStreamScanner`（全本 16 窗、保留 4176 字符、9 章、取消后 0 读）、`BatchExportReader`（经栅栏复用 O01，185,352 字节黄金一致）、`rechapterScanCancel`（读 1 窗后停止、时延 0）与整章探针（拒绝 1 次）；JVM 红灯 `20270102T120642Z-O02-red-jvm`→绿 `20270102T120912Z-O02-green-jvm`→负对照 `20270102T120930Z-O02-neg-whole-summary`（WholeChapterReadRejectedException 62080>4096）→恢复 `20270102T121028Z-O02-restored-jvm`；真机 `ConsumerReadBudgetDeviceTest` `OK (1 test)` 归档 `20270102T120951Z-device-ConsumerReadBudgetDeviceTest`；旧 v2 调用点 9 文件 28 处留 R02 |
+| 阶段 4 验收 | 已完成（待提交推送） | 全量门禁退出 0：文档 133 链接、工具 47 项、8 夹具、JVM 350 项/8 历史跳过/0 失败（`20270102T121109Z-normal`）；严格 `--v3`：8 项执行、7 失败 1 通过（`numberAndChapterUnitCanBeSeparatedByWhitespace`）、0 错误（`20270102T121721Z-v3`）；真机 46 类 57 项全部 OK（阶段 4 新增 9 类 9 项 + 阶段 0–3 37 类 48 项；汇总 `build/acceptance/phase4-device-summary.txt`）；阶段 4 提交与远端核验见下阶段 09 记录 |
+| 阶段 4 提交–Z04 | 待下一阶段记录/未开始 | 阶段 4 提交推送后，阶段 5–12（E/B/R/G/U/K/M/X/Y/Z）继续；阶段 5 从 E01 开始 |
+
+## 阶段 4 验收记录
+
+- 任务：阶段 4 共 15 项（Q01–Q05、T01–T04、O01–O02），全部实现并各有任务级 JVM/真机/负对照证据，完成状态以 08 复选框与上表为准。
+- JVM 全量：**350 项、8 项 v3 历史验收在普通门禁跳过、0 失败**；`python tools/check_reader.py` 退出码 0；归档 `build/acceptance/20270102T121109Z-normal`（metadata: total=350, acceptance=8, skipped=8, failed=0, fixtures=8）。
+- 文档/工具：本地链接 133 个通过；`python -m unittest discover -s tools` 47 项通过。
+- 严格门禁：`python tools/check_reader.py --v3` 退出非 0（按预期）；`ReaderUpgradeAcceptanceTest` 8 项执行、7 失败、1 通过、0 跳过、0 错误，归档 `build/acceptance/20270102T121721Z-v3`；7 项红灯留 R01，不掩盖。
+- 真机累计回归：同一最新 APK，**46 个类 57 项全部 `OK`**；阶段 4 新增：AutoReadClockDeviceTest 1、BookmarkDeviceTest 1、ConsumerReadBudgetDeviceTest 1、PlaybackDeviceTest 1、ProjectionSearchDeviceTest 1、SearchStreamDeviceTest 1、SelectionDeviceTest 1、TtsInterruptionDeviceTest 1、TxtExportDeviceTest 1（9 类 9 项）；阶段 0–3：37 类 48 项全部通过；每类报告在 `build/acceptance/*-device-*`，汇总 `build/acceptance/phase4-device-summary.txt` 与 `phase4-device-regression.log`。
+- 遗留旧调用点：旧 v2 生产代码 9 个文件 28 处 `.readChapter(`/`.readChapterInto(`（BookRepository 1、BookRepositoryEditing 5、TocRuleStore 1、PagedReader 1、ReaderChapterTitleSheets 2、ReaderScreen 15、ReaderVerticalView 1、BookPageCounter 1、BookSearchEngine 1），按阶段隔离规则保留，阶段 6 R02 清零；阶段 4 新增只读消费者层零整章 API。
+- 已知边界：正式 ReaderScreen/PagedReader/ReaderVerticalView/ReaderTtsController/导出 UI 入口接线留 R02；真实 TalkBack/刘海/折叠屏/人工 H 项留 X；v3 形态 30/500/2M 真机 P50/P95 留 R04/Z03；O02 取消时延按额外读取次数计（0 次），未做毫秒级真机采样；设备锁屏时宿主 Activity 会被系统暂停，真机运行前需保持解锁（用户已授权）。
+- 下一步：提交并推送阶段 4，核对远端一致后进入阶段 5 E01。
 
 ## 当前基线（实际运行）
 
