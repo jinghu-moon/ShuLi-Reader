@@ -357,32 +357,32 @@ python tools/check_reader.py --v3
 
 入口为 `ParagraphLayouter`、`ParagraphKnuthPlass`、`ParagraphScratch`、`CjkRules` 和 `AndroidSupport`。扩展 `ParagraphLayouterTest`、`TypographyRefUpgradeTest`，新增 `StreamingLineTest`。
 
-- [ ] **L01 统一有效版心**　J+D · `sharedLayoutInputsUsePixels` · 前置 F05、A03
+- [x] **L01 统一有效版心**　J+D · `sharedLayoutInputsUsePixels` · 前置 F05、A03
   - **红**　在系统字体缩放下分页和滚动的段距不同，或计页漏用简繁、居中标点与自定义字体。
   - **绿**　统一 LayoutSession 工厂，按有效 px 解析正文与标题字号、宽高、字距、间距、页眉脚保留区和实际字体。
   - **重构与复验**　对比预览、分页、滚动和计页的不可变输入，逐项翻转 06 §6.2 的键并记录受影响消费者。
 
-- [ ] **L02 普通段逐行等价**　J · `ordinaryLinesMatchLegacyProjection` · 前置 L01
+- [x] **L02 普通段逐行等价**　J · `ordinaryLinesMatchLegacyProjection` · 前置 L01
   - **红**　旧断点序列与新序列有一行不同，即使总行数相同也必须失败。
   - **绿**　在相同投影上复用贪心、末行修补、触发检查和局部动态规划。保留对齐、标点裁边、挤压、悬挂及量词间距。
   - **重构与复验**　四宽逐段保存首次分歧。确认普通段路径和原触发次数，独立列出因目录或投影改变的样本。
 
-- [ ] **L03 字素和窄屏保底**　J+D · `emergencyBreakAlwaysAdvances` · 前置 L01、F03
+- [x] **L03 字素和窄屏保底**　J+D · `emergencyBreakAlwaysAdvances` · 前置 L01、F03
   - **红**　用跨窗代理对、组合音标、ZWJ、破折号、省略号、长网址和单个超宽字素触发非法断点。
   - **绿**　先找合法软断，再放宽词边界，再取能容纳的完整字素。单簇超宽单独成行并报告。
   - **重构与复验**　逐项验证头尾禁则、标点配对和不换行连接。零长度行数为零，无法正常绘制的长簇保持完整复制范围。
 
-- [ ] **L04 巨段有界贪心**　J+P · `longParagraphIndependentOfReadSize` · 前置 L02、L03、A04
+- [x] **L04 巨段有界贪心**　J+P · `longParagraphIndependentOfReadSize` · 前置 L02、L03、A04
   - **红**　599、600、601、1,000、10,000、500k、2M 码点切在不同 I/O 边界，出现假段尾或再次缩进。
   - **绿**　按 v2 的码点口径决定普通段路径。巨段携带首行、词、标点奇偶和未决尾行，保留段首与段尾孤寡行前瞻。
   - **重构与复验**　用密集标点、无标点、长英文和组合字符重复。比较每行范围和真实末行修补，峰值工作区遵守所选窗口预算。
 
-- [ ] **L05 同一行流三种输出**　J+P · `countPlanAndDrawUseSameBreaks` · 前置 L04
+- [x] **L05 同一行流三种输出**　J+P · `countPlanAndDrawUseSameBreaks` · 前置 L04
   - **红**　给轻量计数加入少一行的假实现，或让计页分配可见页的逐字坐标。
   - **绿**　LineSink 同时支持完整行数摘要、可恢复的行末计划和可见 TextLine，只有显示路径物化命中框。
   - **重构与复验**　移除并行近似断行。验证计数等于实排，开放段摘要不可标成精确，正文与标题均可重放。
 
-- [ ] **L06 可变资源所有权**　J+D · `concurrentLayoutsAreIsolated` · 前置 L05、A07
+- [x] **L06 可变资源所有权**　J+D · `concurrentLayoutsAreIsolated` · 前置 L05、A07
   - **红**　两个字体与版心交错运行，复用临时数组后先发布的页面内容变化。
   - **绿**　每个工作线程独享 Paint、字体探针和临时区，跨线程只传冻结结果，按字节限制复用容量。
   - **重构与复验**　取消巨段后排短章，检查无大数组滞留。调换线程数、优先级和任务完成顺序，断点保持一致。
@@ -391,27 +391,27 @@ python tools/check_reader.py --v3
 
 替换 `Pagination` 的生产入口，保留测试参考。新增 `PageAssemblerTest`、`CheckpointReplayTest`，扩展 `EngineUpgradeTest`。
 
-- [ ] **P01 共享垂直状态机**　J · `pageAssemblyMatchesCount` · 前置 L05
+- [x] **P01 共享垂直状态机**　J · `pageAssemblyMatchesCount` · 前置 L05
   - **红**　页高恰好容纳或差一像素，标题跟随、三行短段、段前距和孤寡行回带导致快计差一页。
   - **绿**　按同一精度装页、计数与生成断点。页首不重复加间距，回退同时恢复行游标和计数。
   - **重构与复验**　参数化标题高于屏幕、极大字号、分场和跨页续段。放宽跟随时仍消费可见内容，禁止空页死循环。
 
-- [ ] **P02 页归属与反查**　J · `pageSourceIntervalsPartitionChapter` · 前置 P01、F04
+- [x] **P02 页归属与反查**　J · `pageSourceIntervalsPartitionChapter` · 前置 P01、F04
   - **红**　固定样例页首应为 0、10、23，偏移 22 的换行若归下一页则失败。
   - **绿**　绘制范围与源归属范围分离。相邻页共享半开边界，末页到章末。可读章独立起页，隐藏节点零页。
   - **重构与复验**　逐码元正反查，验证隐藏前缀、空白尾、仅标题、跨块和章末。声明零页节点的源归属，整书无重漏。
 
-- [ ] **P03 按需取页和预取**　J+P · `firstPageDoesNotTriggerComplete` · 前置 P02、L06
+- [x] **P03 按需取页和预取**　J+P · `firstPageDoesNotTriggerComplete` · 前置 P02、L06
   - **红**　打开 500k 首屏时访问章尾、读取页数隐式排完全章，或预取导致历史页不释放。
   - **绿**　首屏只取必要范围和有界前瞻。按字节管理文本、行、页和图片，预热邻页、下一章首页及上一章末页。
   - **重构与复验**　先试 4–8 个窗口和当前页前后各两页。关后台测前台读取，再测正常预取。内存警告先释放远端与动画，当前屏可用。
 
-- [ ] **P04 可恢复检查点**　J · `checkpointReplayEqualsSequential` · 前置 P02、L04
+- [x] **P04 可恢复检查点**　J · `checkpointReplayEqualsSequential` · 前置 P02、L04
   - **红**　在巨段中仅存页首偏移，重开后缩进、标点奇偶、孤寡行或段内行号变化。
   - **绿**　稳定页界保存章内页序、相对源位置、安全重放点、行游标、未决状态和版本。按页号和源位置查前驱。
   - **重构与复验**　随机重启后与章首顺排比较后续所有页首。只有行数时先取计划或重放，禁止由行号猜字符位置。
 
-- [ ] **P05 预算和坏点恢复**　J+P · `oversizeCheckpointNeverTruncates` · 前置 P04、S04
+- [x] **P05 预算和坏点恢复**　J+P · `oversizeCheckpointNeverTruncates` · 前置 P04、S04
   - **红**　制造十万页、损坏分片、错误版式键和过长状态，强制触发逐书和全局淘汰。
   - **绿**　按 06 §5.3 试验每 16 页、单条 1 KiB、每书 4 MiB、全局 32 MiB。热点与邻章尾优先，远端加大间隔。
   - **重构与复验**　按含索引字节计费。过大则退到安全起点或跳过，坏点从更早处或章首重放。报告空间、命中率和重放行数。
@@ -421,7 +421,7 @@ python tools/check_reader.py --v3
   - **绿**　先从附近合法边界建立临时窗口，保留高亮和已消费边界，百分比先行。精确接入等下一次主动导航。
   - **重构与复验**　临时窗口内前后翻可逆，不能将临时页号持久化。热跳与冷跳目标相同，精确状态到达不改变当前帧。
 
-- [ ] **P07 跨章回翻**　D+P · `previousLastPageIsExact` · 前置 P05、P06
+- [x] **P07 跨章回翻**　D+P · `previousLastPageIsExact` · 前置 P05、P06
   - **红**　从短章回到 500k 前章，清空检查点后用倒凑一屏会得到不同末页。
   - **绿**　命中章尾直接返回，未命中后台顺排到真实末页。保留旧画面和进度，允许取消及换目标。
   - **重构与复验**　对照短长短三章，连续前后翻覆盖每个边界。单列冷算扫描量与耗时，不能把取消当成到书首。
@@ -430,37 +430,37 @@ python tools/check_reader.py --v3
 
 改造 `BookPageCounter`、`PagedReaderModels`、`PagedReaderSlotView`、`ReaderSettingsHeaderFooterTab`。新增 `PageProgressTest`、`PaginationSchedulerTest`。
 
-- [ ] **H01 位置和进度范围**　J · `pageInfoSeparatesResumeAndProgress` · 前置 N06、P02
+- [x] **H01 位置和进度范围**　J · `pageInfoSeparatesResumeAndProgress` · 前置 N06、P02
   - **红**　调字号导致焦点从首行跳到屏尾，或全书总量未知却显示 100%。
   - **绿**　同一 BookPageInfo 分开恢复锚点、屏尾占比、章内页数和全书页数，原文分子分母同版本。
   - **重构与复验**　用单页、末页、空书、导入中、连续预览验证。滚动选全书页码标“参考页”，无有效版心退回百分比。
 
-- [ ] **H02 前缀空洞和反查**　J · `unknownIsDifferentFromZero` · 前置 P02
+- [x] **H02 前缀空洞和反查**　J · `unknownIsDifferentFromZero` · 前置 P02
   - **红**　章页数 [3,0,5,?] 下，全书第 4 页错落在空章，或第 3 章内第 2 页算不出全书第 5 页。
   - **绿**　Long 前缀和、完成位与二分反查分离。已知前缀和真实章内页序足以发布当前页。
   - **重构与复验**　覆盖中间空洞、首尾零页、上溢与越界。排在未知章之后的局部结果可缓存，但不能标精确全书页号。
 
-- [ ] **H03 页眉脚状态**　J+D · `footerNeverLiesAboutDenominator` · 前置 H01、H02
+- [x] **H03 页眉脚状态**　J+D · `footerNeverLiesAboutDenominator` · 前置 H01、H02
   - **红**　当前只排出三页、总数已知而当前页未知、暂停失败或窄屏时，检查错误分母和范围混用。
   - **绿**　页眉脚、菜单和滑条共用同一状态。区分导入中、百分比计页中、仅当前精确、仅总数精确、全精确和暂停重试。
   - **重构与复验**　预留高度，限定词放不下时退回百分比。轮换时间、电量、页码验证版心不变。估值在 M06 单独接入。
 
-- [ ] **H04 按需后台计页**　J+P · `overlappingDemandsShareOneJob` · 前置 H03、I06、A07
+- [x] **H04 按需后台计页**　J+P · `overlappingDemandsShareOneJob` · 前置 H03、I06、A07
   - **红**　仅显示百分比却遍历全书，多个槽位重复计页，或导入封存后未启动缺失任务。
   - **绿**　按需合并同键请求，调度当前屏、邻页与活跃朗读、目标前缀、剩余章节。CPU 和 I/O 独立限流。
   - **重构与复验**　每窗口和候选批次可取消，暂停不妨碍翻页。验证从暂停继续、切后台、导入结束、打开已缓存书和停止需求。
 
-- [ ] **H05 连续调参防串写**　J+D · `rapidSettingsOnlyPublishLastKey` · 前置 H04、N07
+- [x] **H05 连续调参防串写**　J+D · `rapidSettingsOnlyPublishLastKey` · 前置 H04、N07
   - **红**　字号从 18 连续滑到 24，松手和防抖同时触发，上一轮后完成。
   - **绿**　固定原锚点，每轮更新请求序号，先查内存。松手或稳定仅启动一次，比较 500–800 ms 防抖。
   - **重构与复验**　用虚拟时钟验证十次调参只接受最终键。旧结果不能写当前页脚或覆盖清单，换色零断行。
 
-- [ ] **H06 精确跳页**　J+D · `exactJumpWaitsOnlyForMissingPrefix` · 前置 H02、H04、P07
+- [x] **H06 精确跳页**　J+D · `exactJumpWaitsOnlyForMissingPrefix` · 前置 H02、H04、P07
   - **红**　全书目标在未计前缀、刚好最后一页或超过真实总数。
   - **绿**　先二分已知区间，缺失时优先补需要的前缀，再重放章内页。越界反馈，取消留原页。
   - **重构与复验**　验证连续两次同章不同页、回读、反查和拖动途中总数就绪，跳页只提交一个历史记录。
 
-- [ ] **H07 当前版式持久化**　J+D · `partialCacheIsNotExact` · 前置 H05、P05
+- [x] **H07 当前版式持久化**　J+D · `partialCacheIsNotExact` · 前置 H05、P05
   - **红**　将半写缓存、缺章位图和旧版本碰撞键交给读取器，或在计页中杀进程。
   - **绿**　记录完整键、章节边界、版本、已完成范围、校验和及检查点。临时分片写完后原子发布清单。
   - **重构与复验**　按章或稳定点续算，坏片单独作废。删全部缓存后书签、正文和修订可读，与无缓存完整重算逐章一致。
@@ -469,32 +469,32 @@ python tools/check_reader.py --v3
 
 通过 `ReaderScreen`、`PagedReader`、`ReaderVerticalView`、设置页和渲染组件接入。复用 `PageTurnPhysicsTest`、`ReaderSettingsTest`、`CustomFontManagerTest`，新增 `ReadingViewportDeviceTest`。
 
-- [ ] **V01 可交互首帧**　D+P · `firstReadableFrameBeforeTocAndCount` · 前置 I05、P03、N07
+- [x] **V01 可交互首帧**　D+P · `firstReadableFrameBeforeTocAndCount` · 前置 I05、P03、N07
   - **红**　阻塞目录、计页、下一章和写回，首章巨长。只有占位、正文不可点击或首帧等整章都失败。
   - **绿**　并行取得根、字体与尺寸，只排当前目标，正文和操作同帧提交，之后才启动预热。
   - **重构与复验**　跟踪首帧前读取量和主线程。辨别加载中、失败、重试与实际书尾，晚到目录不移动已读内容。
 
-- [ ] **V02 七种翻页**　D+P · `everyTransitionCommitsOnce` · 前置 V01、P07、N03
+- [x] **V02 七种翻页**　D+P · `everyTransitionCommitsOnce` · 前置 V01、P07、N03
   - **红**　覆盖、平移、上下、叠层、淡化、仿真、无动画逐项测试快速点击、反拖、打断和邻页迟到。
   - **绿**　统一提交手势，动画只消费冻结页面。接入音量键、热区、系统返回边缘和减少动态效果。
   - **重构与复验**　复用转场物理测试。弱机简化阴影和仿真，墨水屏可减少动画，逐项记录空白帧与重复提交。
 
-- [ ] **V03 连续滚动**　D+P · `scrollingWithinOneParagraphRestoresLine` · 前置 V01、P02
+- [x] **V03 连续滚动**　D+P · `scrollingWithinOneParagraphRestoresLine` · 前置 V01、P02
   - **红**　同一巨段滚 20 屏后退出，向前插入行组或回跨章节造成跳屏。
   - **绿**　按有限行组组成可定位列表，首行源起点与行内位移恢复。按实际行底和段距翻屏，连续拼接前后章。
   - **重构与复验**　验证预插不漂移、反向恢复误差至多一行，无整段 Canvas 或组合期整段排版。保留章间导航。
 
-- [ ] **V04 预设和显示环境**　D+J · `settingsReflowOnlyOnGeometryChanges` · 前置 V02、V03、H05
+- [x] **V04 预设和显示环境**　D+J · `settingsReflowOnlyOnGeometryChanges` · 前置 V02、V03、H05
   - **红**　在日夜联动、横竖屏、系统字体缩放、同名字体换内容和纹理替换时核对重排次数。
   - **绿**　保留 Miuix 设置、书级与全局预设、字体管理、纸纹和自定义图。宽度、标题样式与色彩分别控制重算。
   - **重构与复验**　验证大屏单栏限宽、刘海与手势边界、亮度和常亮。退出及异常返回恢复原系统栏和系统属性。
 
-- [ ] **V05 基础可访问性**　D+H · `onlyVisibleContentIsAnnounced` · 前置 V02、V03
+- [x] **V05 基础可访问性**　D+H · `onlyVisibleContentIsAnnounced` · 前置 V02、V03
   - **红**　TalkBack 重复朗读预取页、夜间对比不足或控件被系统栏遮挡。
   - **绿**　给当前可见行组和翻页操作添加语义，保证阅读顺序。菜单目标至少 48 dp，正文对比目标 4.5∶1。
   - **重构与复验**　设备检查字体放大、触控与振动开关，验证隐藏页无焦点。高级连续朗读和选区导航由 X 组补齐。
 
-- [ ] **V06 新读端贯通**　D+P · `newReaderReplaysNavigationJourney` · 前置 V04、V05、H06、H07、C07
+- [x] **V06 新读端贯通**　D+P · `newReaderReplaysNavigationJourney` · 前置 V04、V05、H06、H07、C07
   - **红**　导入中进目录，换规则、切版式、跨章回翻、回到书架重开，制造前一会话迟到。
   - **绿**　将导航、装页、滚动、计页和结构更换接入同一会话，按原文锚点接续。
   - **重构与复验**　复跑阶段 1 演示。对照分页和滚动的锚点、标题与页脚，实书和巨段分别记录帧时、内存与取消。

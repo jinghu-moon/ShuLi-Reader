@@ -152,6 +152,7 @@ private fun ParagraphLayouter.evalBaseDemerits(
 }
 
 internal fun ParagraphLayouter.tryLocalKnuthPlass(sc: ParagraphScratch) {
+    recordKnuthPlassTrigger()
     val n = sc.n
     sc.ensureDp(n)
     val prefW = sc.prefW
